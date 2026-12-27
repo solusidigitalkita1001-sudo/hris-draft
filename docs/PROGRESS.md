@@ -1097,6 +1097,80 @@ money-path-roles diselaraskan (menerima `requireRole`/`roleMap.get`;
 FINANCE sengaja tetap opsional). Fix di-commit di dasar tumpukan lalu
 di-merge naik supaya kelima PR hijau.
 
+## Tugas — blocker produksi sisi-repo dilunasi (server menyusul)
+
+Tiga blocker audit yang bisa selesai tanpa menyentuh server:
+
+1. Jalur HTTPS yang rusak diperbaiki: image nginx kini meng-copy nginx.conf
+   repo (yang meng-include sites-enabled — tanpa ini mount override TLS tidak
+   pernah terbaca), vhost TLS ditulis ulang ke topologi prod NYATA (backend
+   tunggal + container frontend, resolver Docker + variabel, bukan
+   api/api-replica + berkas statis peninggalan compose dev), dan CI kini
+   memvalidasi KEDUA mode dengan susunan yang sama seperti produksi.
+   Menyalakan HTTPS tinggal: pasang cert + set HTTPS_ENABLED=true (server).
+2. Data tidak lagi hilang tiap deploy: volume upload_data (backend+worker)
+   dan redis_data di compose prod; scripts/backup-mysql.sh (dump
+   single-transaction + verifikasi arsip + retensi) + docs/backup.md berisi
+   cron satu baris dan prosedur drill restore yang WAJIB dicatat. Pemasangan
+   cron = server.
+3. Password awal kini dipaksa ganti DI SERVER: akun ber-mustChangePassword
+   hanya boleh menyentuh auth/change-password|logout|me|refresh|csrf, sisanya
+   403 PASSWORD_CHANGE_REQUIRED; seed admin kini mustChangePassword:true;
+   frontend mengantar ke form ganti kata sandi. Smoke nyata: login → 403 →
+   ganti password → pulih.
+
+Masih server-side (belum): pasang cron backup + rclone keluar host, pasang
+TLS cert + HTTPS_ENABLED, uptime monitor + error tracking, ganti kredensial
+default MySQL/RabbitMQ.
+
+### Status verifikasi
+
+- tsc backend+frontend bersih; build frontend lulus; 2.271 unit hijau
+  (termasuk 7 test baru gate password); lint 831 = ratchet, 0 error.
+- nginx -t lulus untuk KEDUA mode persis susunan produksi; compose prod
+  tervalidasi; bash -n script backup.
+- Smoke hidup di server dev: 403 PASSWORD_CHANGE_REQUIRED pada rute biasa,
+  allowlist jalan, ganti password membuka akses, password demo dipulihkan.
+
+## Tugas — rekap kebutuhan tim mobile dijawab, lima keputusan ditutup
+
+Tim mobile mengirim rekap 18 Okt 2026 berisi BE-01..BE-09 plus kontrak yang
+masih menggantung. Jawabannya dibaca dari kode, bukan dari dokumen:
+`docs/backend-response-mobile-2026-10.md`. Delta API 30 Sep – 18 Okt yang belum
+pernah mereka terima: `docs/api-change-checklist-mobile-2026-10.md`.
+
+Separuh daftar itu ternyata sudah ada di backend dan hanya tidak terdokumentasi
+(alur lampiran izin dua langkah, download dokumen employee, register token +
+pengiriman FCM/APNs, `code` yang selalu ada di envelope error, `employeeId`
+create cuti yang ditimpa dari sesi).
+
+Keputusan pemilik proyek, 18 Okt 2026:
+
+1. **BE-01 HTTPS** — subdomain + Let's Encrypt di VPS yang sudah ada. Runbook
+   (DNS, certbot standalone, env, renewal hook yang me-reload nginx di dalam
+   container) ditulis di `docs/https-deployment.md`. Eksekusi = server.
+2. **BE-02/BE-05 fixture** — dijalankan di server demo sekarang, tidak menunggu
+   staging. Template `backend/.env.mobile-fixture.example`; skrip tetap dry-run
+   sampai `MOBILE_FIXTURE_APPLY=staging-synthetic-only`. Menunggu dari pemilik:
+   email karyawan uji, titik GPS + radius, satu foto enrollment.
+3. **BE-03/BE-04 kontrak tanggal** — `YYYY-MM-DD` dipin lewat
+   `shared/validators/calendar-date.ts`; ISO instant diterima sebagai jalur
+   kompatibilitas dan dinormalkan ke hari yang dimaksud. `duration` izin =
+   hari, pecahan boleh.
+4. **BE-08 chat** — DI LUAR scope rilis. Backend tidak punya modul chat sama
+   sekali; tidak ada yang dibangun. Mobile tetap menampilkan unavailable.
+   Kebutuhan "ngobrol internal" sudah tertutup modul engagement (feed + kudos).
+5. **BE-09 kebijakan data** — ditunda ke Product. Dicatat terbuka: Play Data
+   Safety dan Apple App Privacy menolak submit tanpa ini, dan aplikasi ini
+   mengumpulkan selfie, lokasi, NIK, NPWP, serta data payroll. Ditunda, bukan
+   dihapus.
+
+### Status verifikasi
+
+- tsc backend + frontend bersih.
+- jest: 18 hijau (calendar-date + permission-request), work-calendar 34 hijau.
+- vitest frontend: 45 hijau, 9 file.
+- Bukti dari output mentah, bukan ringkasan proxy.
 ## Tugas — THR hanya untuk yang berhak (P-C3), dan dua hal yang ditunda
 
 Run THR membayar setiap baris gaji yang ia muat. Tidak ada satu pun
@@ -1307,3 +1381,62 @@ terhadap server berjalan di atas database sekali pakai yang di-seed ulang
 (permission seed berubah, jadi reseed wajib): karyawan 403 di
 `/payroll/employee-salaries` dan di setiap angka milik rekan, 200 di seluruh
 angka miliknya sendiri; manager melihat tim-nya; HR tetap company-wide.
+
+## Tugas — tumpukan 6 PR didaratkan ke main yang sudah bergerak
+
+Tumpukan #107–#112 (38 commit: correction/severance run, cleanup importer,
+11 temuan cross-file, modul asset, dua layar demo payroll, blocker produksi)
+menganggur dua bulan sementara main menerima seluruh gelombang 1. Hasilnya
+#107 konflik dengan main, #110/#111 konflik dengan base-nya sendiri, dan CI
+#112 merah. Semuanya dibereskan tanpa menulis ulang sejarah: main di-merge ke
+dasar tumpukan, lalu di-merge naik berurutan sampai ancestry-nya linear
+(main ⊂ #107 ⊂ #108 ⊂ … ⊂ #112).
+
+Konflik yang berarti, dan bagaimana diputuskan:
+
+- `voidPayrollRun` — dua perbaikan bertemu. Dipakai kerangka P-C2 (kunci baris
+  company, retry konkurensi, pelepasan EWA/rapel/pencairan cuti/snapshot
+  pinjaman lewat service), dan di dalam transaksi yang sama ditanam pelepasan
+  khusus run SEVERANCE/CORRECTION milik tumpukan — termasuk penolakan void
+  untuk run koreksi yang memotong kelebihan bayar. Pelepasan inline versi
+  cross-file dibuang karena sudah tercakup service-nya.
+- `03-role-permissions.seed.ts` — helper `requireRole` (yang bersuara saat role
+  hilang) dipertahankan, komentar S-H1 tentang EMPLOYEE tanpa `payroll:read`
+  ikut masuk.
+- `04-admin-user.seed.ts` — `mustChangePassword` sama di kedua sisi; komentarnya
+  disesuaikan karena password awal kini bisa dari env atau acak.
+
+Tiga bug nyata yang baru kelihatan setelah penggabungan:
+
+1. **Tujuh test integrasi MySQL merah** — lima konteks test memanggil payroll
+   tanpa `roles`, dan sejak S-H1 requester tanpa role jatuh ke EMPLOYEE_SELF
+   (fail-closed) sementara membuat/mem-void run dan mendaftarkan rapel/koreksi/
+   pesangon menuntut scope company-wide. Tiga di antaranya JUGA merah di
+   origin/main murni — S-H1 dan P-C2 lahir di branch terpisah dan tidak pernah
+   dijalankan bersama, karena suite MySQL bergerbang dan CI tidak
+   menjalankannya. Konteks test dibuat jujur (HR_MANAGER), gerbangnya tidak
+   dilonggarkan.
+2. **Tiga E2E Playwright mati** sejak jenis cuti di seed diterjemahkan ke
+   bahasa Indonesia: spec masih memilih opsi `/Annual Leave/`. Namanya
+   dipusatkan ke `ANNUAL_LEAVE_NAME` di helpers.
+3. **CI backend merah** karena lint 833 > ratchet 831. Dibayar, bukan
+   diratchet: 16 `req.user!.companyId!` berantai di asset.controller diganti
+   satu gerbang `actor(req)` yang bersuara → 817 warning.
+
+### Status verifikasi
+
+- tsc backend + frontend bersih (output mentah, bukan ringkasan proxy); build
+  frontend lulus; vitest 48 hijau.
+- jest penuh di puncak tumpukan: 251 suite / 2.561 test hijau, 0 gagal,
+  termasuk 16 suite MySQL nyata (`--runInBand`, DB `hris_payment_integration`).
+- eslint per branch: 816/816/816/815/815/817 warning, 0 error — semua di bawah
+  ratchet 831.
+- `prisma migrate diff` dari folder migrasi ke datamodel: tidak ada beda.
+- Smoke E2E nyata terhadap server lokal (backend + vite + MySQL sekali pakai
+  yang di-migrate dan di-seed ulang): 7 lulus, 1 ter-skip oleh penjaga
+  tanggalnya sendiri (tidak ada Senin tersisa di tahun alokasi berjalan).
+
+Belum dikerjakan dan tetap terbuka: sisi server (cron backup + rclone, cert
+TLS + HTTPS_ENABLED, uptime monitor + error tracking, ganti kredensial default
+MySQL/RabbitMQ) dan fixture mobile BE-02/BE-05 yang menunggu data dari pemilik.
+

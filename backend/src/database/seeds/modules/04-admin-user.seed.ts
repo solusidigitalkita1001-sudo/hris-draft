@@ -24,6 +24,9 @@ export async function seedAdminUser(): Promise<void> {
       email: adminEmail,
       passwordHash,
       status: 'ACTIVE',
+      // Password awal bisa datang dari env atau diacak seed — apa pun
+      // asalnya ia belum pernah dipilih pemiliknya, jadi server menolak
+      // request lain sampai diganti (Authenticate.assertPasswordChanged).
       mustChangePassword: true,
     },
   });
