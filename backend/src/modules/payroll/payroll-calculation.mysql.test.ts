@@ -536,7 +536,7 @@ withDatabase('atomic payroll calculation (isolated real MySQL)', () => {
       .toMatchObject({ status: 'DEDUCTED', payrollRunId: first.id });
 
     await runInRequestContext(
-      { user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId] } },
+      { user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId], roles: ['HR_MANAGER'] } },
       () => service.voidPayrollRun(first.id, f.maker),
     );
     const restored = await mockDatabase.earnedWageAccess.findUniqueOrThrow({ where: { id: advance.id } });
