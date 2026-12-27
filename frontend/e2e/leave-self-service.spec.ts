@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { cancelRequestShowing, displayDate, E2E_REASON, isoDate, leaveMondayCandidates, login } from './helpers';
+import { ANNUAL_LEAVE_NAME, cancelRequestShowing, displayDate, E2E_REASON, isoDate, leaveMondayCandidates, login } from './helpers';
 
 /**
  * The employee's most-used journey: submit leave, see it listed, cancel it.
@@ -20,7 +20,7 @@ async function openLeaveDialog(page: Page): Promise<Locator> {
 async function fillLeave(page: Page, dialog: Locator, start: Date, end: Date) {
   // The leave type is a custom combobox whose options render in a portal.
   await dialog.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: /Annual Leave/ }).click();
+  await page.getByRole('option', { name: ANNUAL_LEAVE_NAME }).click();
   await dialog.locator('input[type=date]').first().fill(isoDate(start));
   await dialog.locator('input[type=date]').nth(1).fill(isoDate(end));
   await dialog.getByRole('textbox', { name: /Jelaskan alasan/ }).fill(E2E_REASON);
@@ -113,10 +113,10 @@ test.describe('leave self-service', () => {
     const dialog = await openLeaveDialog(page);
 
     await dialog.getByRole('combobox').first().click();
-    await page.getByRole('option', { name: /Annual Leave/ }).click();
+    await page.getByRole('option', { name: ANNUAL_LEAVE_NAME }).click();
 
     // An employee deciding whether to request leave needs the number in front of
     // them, not on another screen.
-    await expect(dialog.getByText(/Saldo Annual Leave tahun \d{4}: \d+ hari tersisa/)).toBeVisible();
+    await expect(dialog.getByText(new RegExp(`Saldo ${ANNUAL_LEAVE_NAME} tahun \\d{4}: \\d+ hari tersisa`))).toBeVisible();
   });
 });

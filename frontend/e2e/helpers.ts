@@ -45,6 +45,16 @@ export const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 /** dd/mm/yyyy, the format the request list renders. */
 export const displayDate = (date: Date) => isoDate(date).split('-').reverse().join('/');
 
+/**
+ * Nama jenis cuti tahunan seperti yang DILIHAT karyawan di seed demo
+ * (`05-test-data.seed.ts`). Opsi combobox dipilih lewat nama, bukan kode —
+ * kodenya (ANNUAL) tidak pernah tampil di layar. Ketika seed diterjemahkan ke
+ * bahasa Indonesia (Annual Leave → Cuti Tahunan) tiga test mati sekaligus
+ * karena nama itu tersebar di spec; satu konstanta supaya rename berikutnya
+ * cuma menyentuh satu baris.
+ */
+export const ANNUAL_LEAVE_NAME = process.env.E2E_ANNUAL_LEAVE_NAME ?? 'Cuti Tahunan';
+
 export const E2E_REASON = 'E2E: pengajuan otomatis';
 
 /**
