@@ -81,8 +81,12 @@ withDatabase('payroll correction run (isolated real MySQL)', () => {
       components: { create: { salaryComponentId: f.component.id, amount } } } });
     return { person, salary };
   }
+  // Mendaftarkan dan menjalankan run adalah tindakan se-perusahaan, jadi
+  // pembuatnya memegang role company-wide. Sejak S-H1 requester tanpa role
+  // sama sekali terkurung ke datanya sendiri (COMPANY_WIDE_DEFAULT_ROLES),
+  // dan konteks tanpa role tidak mewakili aktor nyata mana pun.
   const asUser = <T,>(f: Awaited<ReturnType<typeof fixture>>, work: () => Promise<T>) =>
-    runInRequestContext({ user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId] } }, work);
+    runInRequestContext({ user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId], roles: ['HR_MANAGER'] } }, work);
   const createRun = (f: Awaited<ReturnType<typeof fixture>>, periodId: string, runType?: 'CORRECTION') =>
     asUser(f, () => service.createPayrollRun({ companyId: f.companyId, periodId, name: `Synthetic ${runType ?? 'payroll'}`, ...(runType ? { runType } : {}) }, f.maker));
 
