@@ -1381,3 +1381,62 @@ terhadap server berjalan di atas database sekali pakai yang di-seed ulang
 (permission seed berubah, jadi reseed wajib): karyawan 403 di
 `/payroll/employee-salaries` dan di setiap angka milik rekan, 200 di seluruh
 angka miliknya sendiri; manager melihat tim-nya; HR tetap company-wide.
+
+## Tugas — tumpukan 6 PR didaratkan ke main yang sudah bergerak
+
+Tumpukan #107–#112 (38 commit: correction/severance run, cleanup importer,
+11 temuan cross-file, modul asset, dua layar demo payroll, blocker produksi)
+menganggur dua bulan sementara main menerima seluruh gelombang 1. Hasilnya
+#107 konflik dengan main, #110/#111 konflik dengan base-nya sendiri, dan CI
+#112 merah. Semuanya dibereskan tanpa menulis ulang sejarah: main di-merge ke
+dasar tumpukan, lalu di-merge naik berurutan sampai ancestry-nya linear
+(main ⊂ #107 ⊂ #108 ⊂ … ⊂ #112).
+
+Konflik yang berarti, dan bagaimana diputuskan:
+
+- `voidPayrollRun` — dua perbaikan bertemu. Dipakai kerangka P-C2 (kunci baris
+  company, retry konkurensi, pelepasan EWA/rapel/pencairan cuti/snapshot
+  pinjaman lewat service), dan di dalam transaksi yang sama ditanam pelepasan
+  khusus run SEVERANCE/CORRECTION milik tumpukan — termasuk penolakan void
+  untuk run koreksi yang memotong kelebihan bayar. Pelepasan inline versi
+  cross-file dibuang karena sudah tercakup service-nya.
+- `03-role-permissions.seed.ts` — helper `requireRole` (yang bersuara saat role
+  hilang) dipertahankan, komentar S-H1 tentang EMPLOYEE tanpa `payroll:read`
+  ikut masuk.
+- `04-admin-user.seed.ts` — `mustChangePassword` sama di kedua sisi; komentarnya
+  disesuaikan karena password awal kini bisa dari env atau acak.
+
+Tiga bug nyata yang baru kelihatan setelah penggabungan:
+
+1. **Tujuh test integrasi MySQL merah** — lima konteks test memanggil payroll
+   tanpa `roles`, dan sejak S-H1 requester tanpa role jatuh ke EMPLOYEE_SELF
+   (fail-closed) sementara membuat/mem-void run dan mendaftarkan rapel/koreksi/
+   pesangon menuntut scope company-wide. Tiga di antaranya JUGA merah di
+   origin/main murni — S-H1 dan P-C2 lahir di branch terpisah dan tidak pernah
+   dijalankan bersama, karena suite MySQL bergerbang dan CI tidak
+   menjalankannya. Konteks test dibuat jujur (HR_MANAGER), gerbangnya tidak
+   dilonggarkan.
+2. **Tiga E2E Playwright mati** sejak jenis cuti di seed diterjemahkan ke
+   bahasa Indonesia: spec masih memilih opsi `/Annual Leave/`. Namanya
+   dipusatkan ke `ANNUAL_LEAVE_NAME` di helpers.
+3. **CI backend merah** karena lint 833 > ratchet 831. Dibayar, bukan
+   diratchet: 16 `req.user!.companyId!` berantai di asset.controller diganti
+   satu gerbang `actor(req)` yang bersuara → 817 warning.
+
+### Status verifikasi
+
+- tsc backend + frontend bersih (output mentah, bukan ringkasan proxy); build
+  frontend lulus; vitest 48 hijau.
+- jest penuh di puncak tumpukan: 251 suite / 2.561 test hijau, 0 gagal,
+  termasuk 16 suite MySQL nyata (`--runInBand`, DB `hris_payment_integration`).
+- eslint per branch: 816/816/816/815/815/817 warning, 0 error — semua di bawah
+  ratchet 831.
+- `prisma migrate diff` dari folder migrasi ke datamodel: tidak ada beda.
+- Smoke E2E nyata terhadap server lokal (backend + vite + MySQL sekali pakai
+  yang di-migrate dan di-seed ulang): 7 lulus, 1 ter-skip oleh penjaga
+  tanggalnya sendiri (tidak ada Senin tersisa di tahun alokasi berjalan).
+
+Belum dikerjakan dan tetap terbuka: sisi server (cron backup + rclone, cert
+TLS + HTTPS_ENABLED, uptime monitor + error tracking, ganti kredensial default
+MySQL/RabbitMQ) dan fixture mobile BE-02/BE-05 yang menunggu data dari pemilik.
+
