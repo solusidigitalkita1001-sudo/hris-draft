@@ -4,6 +4,20 @@ import { assetService } from './asset.service';
 import { Result } from '@/shared/core/Result';
 import { BadRequestError } from '@/shared/exceptions/AppError';
 
+/**
+ * Rute-rute di bawah ini berdiri di belakang `authenticate` +
+ * `requireCompanyAccess`, tapi tipenya tidak tahu itu — dulu dijembatani
+ * `req.user!.companyId!` berantai, yang diam saat asumsinya meleset. Satu
+ * gerbang kecil yang BERSUARA menggantikannya.
+ */
+function actor(req: AuthenticatedRequest) {
+  const user = req.user;
+  if (!user?.companyId) {
+    throw new BadRequestError('Akun ini tidak tertaut ke perusahaan');
+  }
+  return { companyId: user.companyId, userId: user.id };
+}
+
 export class AssetController {
   async findMine(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
@@ -47,8 +61,43 @@ export class AssetController {
     try { res.status(201).json(Result.created(await assetService.create(req.body))); }
     catch (error) { next(error); }
   }
+  async update(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try { res.json(Result.updated(await assetService.update(actor(req).companyId, req.params.id as string, req.body))); }
+    catch (error) { next(error); }
+  }
+  async delete(req: Request, res: Response, next: NextFunction) {
+    try { res.json(Result.success(await assetService.delete(req.params.id as string), 'Asset deleted')); }
+    catch (error) { next(error); }
+  }
+  async transfer(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const { companyId, userId } = actor(req);
+      res.json(Result.updated(await assetService.transfer(companyId, req.params.id as string, req.body, userId)));
+    }
+    catch (error) { next(error); }
+  }
+  async outstanding(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try { res.json(Result.success(await assetService.outstandingFor(actor(req).companyId, req.params.employeeId as string))); }
+    catch (error) { next(error); }
+  }
+  async listCategories(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try { res.json(Result.success(await assetService.listCategories(actor(req).companyId))); }
+    catch (error) { next(error); }
+  }
+  async createCategory(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try { res.status(201).json(Result.created(await assetService.createCategory(actor(req).companyId, req.body))); }
+    catch (error) { next(error); }
+  }
+  async updateCategory(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try { res.json(Result.updated(await assetService.updateCategory(actor(req).companyId, req.params.id as string, req.body))); }
+    catch (error) { next(error); }
+  }
+  async deleteCategory(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try { res.json(Result.success(await assetService.deleteCategory(actor(req).companyId, req.params.id as string), 'Category deleted')); }
+    catch (error) { next(error); }
+  }
   async assign(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try { res.json(Result.updated(await assetService.assign(req.params.id as string, req.body, req.user!.id))); }
+    try { res.json(Result.updated(await assetService.assign(req.params.id as string, req.body, actor(req).userId))); }
     catch (error) { next(error); }
   }
   async returnAsset(req: AuthenticatedRequest, res: Response, next: NextFunction) {
