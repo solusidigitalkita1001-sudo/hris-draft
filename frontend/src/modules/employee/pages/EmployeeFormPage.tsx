@@ -10,10 +10,30 @@ import { Select2 } from '@/components/ui/select2';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { useCompanyStore } from '@/stores/company.store';
 import { useI18n } from '@/i18n/provider';
+import toast from 'react-hot-toast';
+import { GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, RELIGION_OPTIONS, buildEmployeePayload } from '../employee-payload';
 
 const EMPLOYMENT_TYPES = ['PERMANENT', 'CONTRACT', 'INTERN', 'PROBATION', 'FREELANCE', 'OUTSOURCING'] as const;
 const EMPLOYEE_CATEGORIES = ['OFFICE', 'FACTORY', 'FIELD', 'REMOTE'] as const;
 type EmployeeCategory = typeof EMPLOYEE_CATEGORIES[number];
+
+/**
+ * Mengubah error axios menjadi satu kalimat yang menyebut sebabnya. Validasi
+ * backend mengirim `errors: [{ field, message }]`; tanpa ini pengguna hanya
+ * melihat "gagal" tanpa tahu field mana yang ditolak.
+ */
+function describeSaveError(error: unknown, fallback: string): string {
+  const response = (error as { response?: { data?: { message?: string; errors?: { field?: string; message?: string }[] } } }).response;
+  const data = response?.data;
+  if (data?.errors?.length) {
+    const details = data.errors
+      .map((item) => [item.field, item.message].filter(Boolean).join(': '))
+      .filter(Boolean)
+      .join('; ');
+    if (details) return `${data.message ?? fallback} — ${details}`;
+  }
+  return data?.message ?? fallback;
+}
 
 export function EmployeeFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -132,23 +152,21 @@ export function EmployeeFormPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = {
-        ...form,
-        employeeNumber: isEdit ? form.employeeNumber : undefined,
-        companyId,
-        joinDate: form.joinDate ? new Date(form.joinDate).toISOString() : undefined,
-        shiftStartDate: form.shiftStartDate ? new Date(form.shiftStartDate).toISOString() : null,
-        shiftFormulaId: form.shiftFormulaId || null,
-      };
+      const payload = buildEmployeePayload(form, { companyId, isEdit });
 
       if (isEdit) {
         await employeeService.updateEmployee(id!, payload);
       } else {
         await employeeService.createEmployee(payload);
       }
+      toast.success(isEdit ? t('wf.employees.form.updated') : t('wf.employees.form.created'));
       navigate('/employees');
     } catch (error) {
+      // Dulu kegagalan hanya masuk console: layar diam, dan pengguna
+      // menyimpulkan tombolnya rusak. Pesan server disebutkan apa adanya,
+      // termasuk daftar field yang ditolak validasi.
       console.error('Failed to save employee:', error);
+      toast.error(describeSaveError(error, t('wf.employees.form.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -204,8 +222,7 @@ export function EmployeeFormPage() {
                     onValueChange={(value) => handleChange('gender', value)}
                     options={[
                       { value: '', label: t('wf.common.selectPlaceholder') },
-                      { value: 'Male', label: t('wf.common.gender.male') },
-                      { value: 'Female', label: t('wf.common.gender.female') },
+                      ...GENDER_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
                     ]}
                     placeholder={t('wf.common.selectPlaceholder')}
                     className="h-9"
@@ -218,12 +235,7 @@ export function EmployeeFormPage() {
                     onValueChange={(value) => handleChange('religion', value)}
                     options={[
                       { value: '', label: t('wf.common.selectPlaceholder') },
-                      { value: 'Islam', label: t('wf.employees.form.religion.islam') },
-                      { value: 'Christian', label: t('wf.employees.form.religion.christian') },
-                      { value: 'Catholic', label: t('wf.employees.form.religion.catholic') },
-                      { value: 'Hindu', label: t('wf.employees.form.religion.hindu') },
-                      { value: 'Buddha', label: t('wf.employees.form.religion.buddha') },
-                      { value: 'Other', label: t('wf.employees.form.religion.other') },
+                      ...RELIGION_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
                     ]}
                     placeholder={t('wf.common.selectPlaceholder')}
                     className="h-9"
@@ -236,10 +248,7 @@ export function EmployeeFormPage() {
                     onValueChange={(value) => handleChange('maritalStatus', value)}
                     options={[
                       { value: '', label: t('wf.common.selectPlaceholder') },
-                      { value: 'Single', label: t('wf.common.marital.single') },
-                      { value: 'Married', label: t('wf.common.marital.married') },
-                      { value: 'Divorced', label: t('wf.common.marital.divorced') },
-                      { value: 'Widowed', label: t('wf.common.marital.widowed') },
+                      ...MARITAL_STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
                     ]}
                     placeholder={t('wf.common.selectPlaceholder')}
                     className="h-9"

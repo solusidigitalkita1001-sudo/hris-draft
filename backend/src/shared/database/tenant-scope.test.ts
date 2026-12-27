@@ -75,6 +75,29 @@ describe('tenant constraint enforcement', () => {
       ).rejects.toThrow(ForbiddenError);
     },
   );
+  /**
+   * Role sistem hidup di level platform (`companyId = null`) dan memang dipakai
+   * setiap tenant — itulah arti `isSystem`. Tanpa relaksasi ini middleware
+   * menyaringnya habis, sehingga halaman Role dan Menu Access tampak kosong di
+   * produksi dan pembuatan akun karyawan berhenti diam-diam: layar mencari role
+   * berkode EMPLOYEE yang tidak pernah bisa ditemukan.
+   */
+  it('lets a tenant read system roles while keeping another tenant custom role hidden', async () => {
+    const read = params('findMany', { where: { deletedAt: null } }, 'Role');
+    await enforceTenantScope(read, 'A');
+    expect(read.args.where.AND).toEqual([{ OR: [{ companyId: 'A' }, { companyId: null }] }]);
+
+    // Filter yang dipalsukan tetap tidak bisa melebar ke tenant lain.
+    const forged = params('findMany', { where: { companyId: 'B' } }, 'Role');
+    await enforceTenantScope(forged, 'A');
+    expect(forged.args.where.AND).toEqual([{ OR: [{ companyId: 'A' }, { companyId: null }] }]);
+
+    // Menulis tetap persis-company: tenant tidak boleh menitipkan role ke tenant lain.
+    await expect(
+      enforceTenantScope(params('create', { data: { companyId: 'B', code: 'FORGED' } }, 'Role'), 'A'),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
   it('does not allow a tenant to mutate a platform announcement', async () => {
     const announcement = params('update', { where: { id: 'platform' }, data: { title: 'Changed' } }, 'Announcement');
     await enforceTenantScope(announcement, 'A');

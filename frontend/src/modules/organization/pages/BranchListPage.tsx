@@ -110,7 +110,13 @@ function BranchForm({ initial, companies, onSave, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const [companyId, setCompanyId] = useState(initial?.companyId || '');
+  // Form create dulu membuka dengan pemilih perusahaan KOSONG tanpa placeholder,
+  // sehingga tombol Simpan terasa rusak: tidak ada yang berubah di layar dan
+  // tidak ada request terkirim. Saat hanya ada satu perusahaan, tidak ada yang
+  // perlu dipilih — isi saja.
+  const [companyId, setCompanyId] = useState(
+    initial?.companyId || (companies.length === 1 ? companies[0]!.id : ''),
+  );
   const [name, setName] = useState(initial?.name || '');
   const [address, setAddress] = useState(initial?.address || '');
   const [phone, setPhone] = useState(initial?.phone || '');
@@ -119,11 +125,20 @@ function BranchForm({ initial, companies, onSave, onClose }: {
   const [latitude, setLatitude] = useState(initial?.latitude?.toString() || '');
   const [longitude, setLongitude] = useState(initial?.longitude?.toString() || '');
   const [saving, setSaving] = useState(false);
+  const [companyError, setCompanyError] = useState('');
   const isEdit = Boolean(initial?.id);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!companyId) return toast.error(t('organization.branches.form.companyRequired'));
+    if (!companyId) {
+      // Pesan ditempel di field DAN lewat toast: toast bisa terlewat/terlalu
+      // cepat hilang, dan form yang menolak diam-diam adalah cacat yang persis
+      // ditemukan audit 27 Des 2026.
+      setCompanyError(t('organization.branches.form.companyRequired'));
+      toast.error(t('organization.branches.form.companyRequired'));
+      return;
+    }
+    setCompanyError('');
     if (!name.trim()) return toast.error(t('organization.branches.form.requiredFields'));
     setSaving(true);
     try {
@@ -148,10 +163,11 @@ function BranchForm({ initial, companies, onSave, onClose }: {
         <label className="block text-xs font-medium text-muted-foreground mb-1.5">{t('organization.branches.form.company')} *</label>
         <Select2
           value={companyId}
-          onValueChange={setCompanyId}
+          onValueChange={(value) => { setCompanyId(value); setCompanyError(''); }}
           options={companies.map((c) => ({ value: c.id, label: `${c.name} (${c.code})` }))}
           placeholder={t('organization.branches.form.selectCompany')}
         />
+        {companyError && <p className="mt-1 text-xs text-danger">{companyError}</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>

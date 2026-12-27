@@ -112,9 +112,13 @@ export const workforceDictionary = defineDictionary({
     'wf.employees.form.religion.catholic': 'Katolik',
     'wf.employees.form.religion.hindu': 'Hindu',
     'wf.employees.form.religion.buddha': 'Buddha',
+    'wf.employees.form.religion.konghucu': 'Konghucu',
     'wf.employees.form.religion.other': 'Lainnya',
     'wf.employees.form.update': 'Perbarui Karyawan',
     'wf.employees.form.create': 'Buat Karyawan',
+    'wf.employees.form.created': 'Karyawan berhasil dibuat',
+    'wf.employees.form.updated': 'Data karyawan berhasil diperbarui',
+    'wf.employees.form.saveFailed': 'Data karyawan gagal disimpan',
 
     // ── Profil Wajah Karyawan ─────────────────────────────
     'wf.employees.face.loadFailed': 'Status profil wajah belum dapat dimuat. Coba muat ulang halaman.',
@@ -770,9 +774,13 @@ export const workforceDictionary = defineDictionary({
     'wf.employees.form.religion.catholic': 'Catholic',
     'wf.employees.form.religion.hindu': 'Hindu',
     'wf.employees.form.religion.buddha': 'Buddhist',
+    'wf.employees.form.religion.konghucu': 'Confucianism',
     'wf.employees.form.religion.other': 'Other',
     'wf.employees.form.update': 'Update Employee',
     'wf.employees.form.create': 'Create Employee',
+    'wf.employees.form.created': 'Employee created',
+    'wf.employees.form.updated': 'Employee updated',
+    'wf.employees.form.saveFailed': 'Failed to save employee',
 
     // ── Employee Face Profile ─────────────────────────────
     'wf.employees.face.loadFailed': 'The face profile status could not be loaded. Try reloading the page.',

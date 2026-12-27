@@ -42,9 +42,19 @@ const PARENT_SCOPES: Record<string, { relation: string; foreignKey: string }> = 
  * Company-scoped models that additionally carry platform-level rows
  * (`companyId = null`) which every tenant may read. `AnnouncementRead` inherits
  * the same allowance through its announcement parent.
+ *
+ * `Role` belongs here because the system roles (SUPER_ADMIN … EMPLOYEE) are
+ * seeded once at platform level and are meant to be shared by every tenant —
+ * that is what `isSystem` means. Without the relaxation the middleware filtered
+ * all of them out, so in production the Roles page and Menu Access looked
+ * empty, and creating an employee account stopped silently because the screen
+ * looked for a role coded EMPLOYEE that could never be found. A tenant's own
+ * custom roles stay scoped by `companyId`, and writes stay exact-company, so a
+ * tenant still cannot see or touch another tenant's roles.
  */
 const PLATFORM_FALLBACK_MODELS = new Set([
   'Announcement',
+  'Role',
   'TaxBracket',
   'PtkpTable',
   'BpjsReference',
