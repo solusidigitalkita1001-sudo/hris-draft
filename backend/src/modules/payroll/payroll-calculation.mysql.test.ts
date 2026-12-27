@@ -99,7 +99,7 @@ withDatabase('atomic payroll calculation (isolated real MySQL)', () => {
     runInRequestContext({ user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId], roles: ['HR_MANAGER'] } },
       () => service.createPayrollRun({ companyId: f.companyId, periodId: f.period.id, name: `Synthetic ${runType}`, runType }, f.maker));
   const voidRun = (f: Awaited<ReturnType<typeof fixture>>, runId: string, reason?: string) =>
-    runInRequestContext({ user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId] } },
+    runInRequestContext({ user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId], roles: ['HR_MANAGER'] } },
       () => service.voidPayrollRun(runId, f.maker, reason));
   async function expectNoPayroll(f: Awaited<ReturnType<typeof fixture>>) {
     for (const count of [await mockDatabase.payrollRun.count({ where: { companyId: f.companyId } }),
@@ -492,7 +492,7 @@ withDatabase('atomic payroll calculation (isolated real MySQL)', () => {
     const f = await fixture();
     const person = await employee(f);
     const employeeId = person.person.id;
-    const context = { user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId] } };
+    const context = { user: { id: f.maker, email: 'payroll@example.test', companyId: f.companyId, companyScope: [f.companyId], roles: ['HR_MANAGER'] } };
 
     const ewaRow = await ewa(f, employeeId);
     const installment = await loan(f, employeeId);
