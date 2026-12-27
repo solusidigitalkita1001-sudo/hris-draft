@@ -67,8 +67,12 @@ withDatabase('severance payment run (isolated real MySQL)', () => {
       status: 'APPROVED',
     } });
 
+    // Mendaftarkan dan menjalankan run adalah tindakan se-perusahaan, jadi
+    // pembuatnya memegang role company-wide. Sejak S-H1 requester tanpa role
+    // sama sekali terkurung ke datanya sendiri (COMPANY_WIDE_DEFAULT_ROLES),
+    // dan konteks tanpa role tidak mewakili aktor nyata mana pun.
     const asUser = <T,>(work: () => Promise<T>) => runInRequestContext(
-      { user: { id: maker, email: 'payroll@example.test', companyId, companyScope: [companyId] } }, work);
+      { user: { id: maker, email: 'payroll@example.test', companyId, companyScope: [companyId], roles: ['HR_MANAGER'] } }, work);
 
     const registered = await asUser(() => payrollSeveranceService.register(companyId, {
       resignationId: resignation.id, reason: 'TERMINATION',
