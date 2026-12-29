@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useI18n } from '@/i18n/provider';
+import { companyStatusLabel } from '@/utils/enum-label';
 import { organizationService, type Company } from '@/services/organization.service';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -168,7 +169,7 @@ export function CompanyListPage() {
                   <td className="px-4 py-3 text-sm text-muted-foreground">{company.group?.name || '-'}</td>
                   <td className="px-4 py-3 text-center text-sm">{company._count?.employees ?? 0}</td>
                   <td className="px-4 py-3 text-center">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">{company.status}</span></td>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">{companyStatusLabel(company.status, t)}</span></td>
                   <td className="px-4 py-3 text-right"><div className="flex items-center justify-end gap-1">
                       <button onClick={() => setEditing(company)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground" title={t('common.edit')}><Pencil size={15} /></button>
                       <button onClick={() => setDeleting(company)} className="p-1.5 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-600" title={t('common.delete')}><Trash2 size={15} /></button></div></td>

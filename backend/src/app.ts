@@ -11,6 +11,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import { rateLimitKey } from '@/shared/security/rate-limit-key';
 import config from '@/config';
 import prisma from '@/shared/database/prisma';
 import { createReadinessProbe } from '@/shared/health/readiness';
@@ -120,27 +121,38 @@ app.use(
   })
 );
 
-// Global rate limiter
+// Global rate limiter. Dihitung PER SESI untuk pengguna yang sudah masuk, dan
+// per IP hanya untuk request anonim: satu kantor duduk di belakang satu IP
+// publik, jadi penghitungan per-IP membuat karyawan saling menghabiskan jatah
+// satu sama lain (audit 27 Des 2026 kena 429 hanya dengan membuka ±15 halaman).
+// Rute auth tetap punya limiter ketatnya sendiri di auth.routes.ts.
 const globalLimiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
   max: config.app.env === 'development' ? Number.MAX_SAFE_INTEGER : config.rateLimit.maxRequests,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => config.app.env === 'development',
-  message: {
-    success: false,
-    code: 'TOO_MANY_REQUESTS',
-    message: 'Too many requests, please try again later.',
+  keyGenerator: (req) => rateLimitKey(req, req.ip ?? 'tanpa-ip'),
+  handler: (req, res) => {
+    // Pesan menyebut berapa lama harus menunggu; tanpa ini layar hanya berbunyi
+    // "coba lagi nanti" sementara server sudah mengirim Retry-After.
+    const retryAfter = Number(res.getHeader('Retry-After')) || Math.ceil(config.rateLimit.windowMs / 1000);
+    res.status(429).json({
+      success: false,
+      code: 'TOO_MANY_REQUESTS',
+      message: `Terlalu banyak permintaan. Coba lagi dalam ${retryAfter} detik.`,
+      retryAfterSeconds: retryAfter,
+    });
   },
 });
-
-app.use(globalLimiter);
 
 // ==================== Body Parsing Middleware ====================
 app.use(compression());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser(config.session.secret));
+// Sesudah cookie-parser: kunci limiter butuh cookie sesi (lihat rate-limit-key).
+app.use(globalLimiter);
 app.use(csrfProtection);
 app.use(auditMutationFallback);
 // Private uploads are served exclusively through authorized resource controllers.

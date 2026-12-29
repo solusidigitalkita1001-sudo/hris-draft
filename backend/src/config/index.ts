@@ -74,7 +74,11 @@ const envSchema = z.object({
 
   // Rate limit
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().default(900000),
-  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().default(100),
+  // 100/15 menit mencekik pemakaian normal: satu halaman SPA memicu 5-8
+  // request, jadi satu jam kerja HR yang wajar langsung menabraknya. Dengan
+  // penghitungan per sesi (lihat shared/security/rate-limit-key.ts) angka ini
+  // melindungi dari penyalahgunaan tanpa menghukum pemakaian biasa.
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().default(1000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().default(10),
 
   // CORS

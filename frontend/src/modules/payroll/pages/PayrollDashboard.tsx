@@ -61,7 +61,7 @@ export function PayrollDashboard() {
             </div>
           </div>
           <p className="text-2xl font-semibold">
-            {latestRun ? `Rp ${Number(latestRun.totalNetPay).toLocaleString('id-ID')}` : '0'}
+            {`Rp ${Number(latestRun?.totalNetPay ?? 0).toLocaleString('id-ID')}`}
           </p>
           <p className="text-xs text-muted-foreground mt-1">{t('fin.dash.latestNetPay')}</p>
         </div>

@@ -58,6 +58,51 @@ const ATTENDANCE_METHOD: Record<string, TranslationKey> = {
   QR_CODE: 'wf.enum.attendanceMethod.qr',
 };
 
+
+/** Status perusahaan — tampil di daftar Perusahaan. */
+const COMPANY_STATUS: Record<string, TranslationKey> = {
+  ACTIVE: 'wf.enum.companyStatus.active',
+  INACTIVE: 'wf.enum.companyStatus.inactive',
+  SUSPENDED: 'wf.enum.companyStatus.suspended',
+};
+
+/** Status dan frekuensi periode payroll. */
+const PAYROLL_PERIOD_STATUS: Record<string, TranslationKey> = {
+  DRAFT: 'wf.enum.periodStatus.draft',
+  ACTIVE: 'wf.enum.periodStatus.active',
+  PROCESSING: 'wf.enum.periodStatus.processing',
+  CLOSED: 'wf.enum.periodStatus.closed',
+};
+
+const PAYROLL_FREQUENCY: Record<string, TranslationKey> = {
+  MONTHLY: 'wf.enum.frequency.monthly',
+  SEMI_MONTHLY: 'wf.enum.frequency.semiMonthly',
+  BIWEEKLY: 'wf.enum.frequency.biweekly',
+  WEEKLY: 'wf.enum.frequency.weekly',
+};
+
+/** Komponen gaji: jenis dan metode perhitungan. */
+const SALARY_COMPONENT_TYPE: Record<string, TranslationKey> = {
+  ALLOWANCE: 'wf.enum.componentType.allowance',
+  DEDUCTION: 'wf.enum.componentType.deduction',
+  BENEFIT: 'wf.enum.componentType.benefit',
+};
+
+const CALCULATION_METHOD: Record<string, TranslationKey> = {
+  FIXED: 'wf.enum.calcMethod.fixed',
+  PERCENTAGE: 'wf.enum.calcMethod.percentage',
+  FORMULA: 'wf.enum.calcMethod.formula',
+};
+
+/** Status lowongan di modul rekrutmen. */
+const JOB_POSTING_STATUS: Record<string, TranslationKey> = {
+  DRAFT: 'wf.enum.posting.draft',
+  PUBLISHED: 'wf.enum.posting.published',
+  ON_HOLD: 'wf.enum.posting.onHold',
+  CLOSED: 'wf.enum.posting.closed',
+  FILLED: 'wf.enum.posting.filled',
+};
+
 function label(map: Record<string, TranslationKey>, code: string | null | undefined, t: Translate): string {
   if (!code) return '-';
   const key = map[code.toUpperCase()];
@@ -70,3 +115,9 @@ export const employeeCategoryLabel = (code: string | null | undefined, t: Transl
 export const genderLabel = (code: string | null | undefined, t: Translate) => label(GENDER, code, t);
 export const maritalStatusLabel = (code: string | null | undefined, t: Translate) => label(MARITAL_STATUS, code, t);
 export const attendanceMethodLabel = (code: string | null | undefined, t: Translate) => label(ATTENDANCE_METHOD, code, t);
+export const companyStatusLabel = (code: string | null | undefined, t: Translate) => label(COMPANY_STATUS, code, t);
+export const payrollPeriodStatusLabel = (code: string | null | undefined, t: Translate) => label(PAYROLL_PERIOD_STATUS, code, t);
+export const payrollFrequencyLabel = (code: string | null | undefined, t: Translate) => label(PAYROLL_FREQUENCY, code, t);
+export const salaryComponentTypeLabel = (code: string | null | undefined, t: Translate) => label(SALARY_COMPONENT_TYPE, code, t);
+export const calculationMethodLabel = (code: string | null | undefined, t: Translate) => label(CALCULATION_METHOD, code, t);
+export const jobPostingStatusLabel = (code: string | null | undefined, t: Translate) => label(JOB_POSTING_STATUS, code, t);

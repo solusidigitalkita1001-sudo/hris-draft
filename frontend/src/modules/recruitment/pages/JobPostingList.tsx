@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '@/i18n/provider';
+import { jobPostingStatusLabel } from '@/utils/enum-label';
 import { recruitmentService, type JobPosting } from '@/services/recruitment.service';
 import { useCompanyStore } from '@/stores/company.store';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -111,7 +112,7 @@ export function JobPostingList() {
                     : 'bg-background text-muted-foreground border-border hover:border-primary/50'
                 }`}
               >
-                {s || t('wf.common.all')}
+                {s ? jobPostingStatusLabel(s, t) : t('wf.common.all')}
               </button>
             )
           )}
