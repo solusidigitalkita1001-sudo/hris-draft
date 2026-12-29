@@ -432,6 +432,10 @@ export function OrganizationChartPage() {
   const [hierarchy, setHierarchy] = useState<Department[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, setLoading] = useState(true);
+  // Kegagalan HARUS terlihat sebagai kegagalan. Tanpa ini halaman menampilkan
+  // empty state yang meyakinkan ("belum ada struktur") padahal datanya ada dan
+  // hanya requestnya yang gagal — audit 27 Des 2026 menemukannya saat 429.
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedNode, setSelectedNode] = useState<OrgChartNode | null>(null);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
@@ -457,6 +461,7 @@ export function OrganizationChartPage() {
 
     try {
       setLoading(true);
+      setLoadError(false);
       const [companyData, divisionData, hierarchyData, positionData] = await Promise.all([
         organizationService.getCompany(companyId),
         organizationService.getDivisions(companyId),
@@ -470,6 +475,7 @@ export function OrganizationChartPage() {
       setPositions(positionData);
     } catch (error) {
       console.error('Failed to load organization chart:', error);
+      setLoadError(true);
       toast.error(t('wf.org.chart.loadFailed'));
     } finally {
       setLoading(false);
@@ -669,6 +675,14 @@ export function OrganizationChartPage() {
       ) : loading ? (
         <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
           {t('wf.org.chart.loading')}
+        </div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-danger/30 bg-danger/5 p-8 text-center">
+          <p className="text-sm text-foreground">{t('wf.org.chart.loadFailed')}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('wf.org.chart.loadFailedHint')}</p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={fetchData}>
+            {t('common.retry')}
+          </Button>
         </div>
       ) : !filteredTree ? (
         <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">

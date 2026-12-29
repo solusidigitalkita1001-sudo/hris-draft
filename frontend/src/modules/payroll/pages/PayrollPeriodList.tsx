@@ -185,6 +185,7 @@ function PeriodForm({
 }
 
 export function PayrollPeriodList() {
+  const { t } = useI18n();
   const companyId = useCompanyStore((state) => state.activeCompanyId) ?? '';
   const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
   const [loading, setLoading] = useState(true);
@@ -264,17 +265,17 @@ export function PayrollPeriodList() {
   return (
     <div>
       <PageHeader
-        title="Payroll Periods"
-        description="Manage payroll periods and schedule"
+        title={t('fin.periods.title')}
+        description={t('fin.periods.subtitle')}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={fetchData}>
               <RefreshCw size={16} className="mr-2" />
-              Refresh
+              {t('common.refresh')}
             </Button>
             <Button size="sm" onClick={() => setShowCreate(true)}>
               <Plus size={16} className="mr-2" />
-              Add Period
+              {t('fin.periods.action.add')}
             </Button>
           </>
         }
@@ -283,7 +284,7 @@ export function PayrollPeriodList() {
       <div className="relative mb-4">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search periods..."
+          placeholder={t('fin.periods.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-9 h-9 max-w-xs"
@@ -294,14 +295,14 @@ export function PayrollPeriodList() {
         <table className="w-full">
           <thead className="table-header">
             <tr>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Period Name</th>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Code</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Frequency</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Start Date</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">End Date</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Pay Date</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Status</th>
-              <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">Actions</th>
+              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.name')}</th>
+              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.code')}</th>
+              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.frequency')}</th>
+              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.startDate')}</th>
+              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.endDate')}</th>
+              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.payDate')}</th>
+              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.status')}</th>
+              <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-4 py-3">{t('fin.periods.col.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -314,7 +315,7 @@ export function PayrollPeriodList() {
                 <td colSpan={8} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <CalendarDays size={32} className="text-muted-foreground/40" />
-                    <p className="text-sm text-muted-foreground">No payroll periods found</p>
+                    <p className="text-sm text-muted-foreground">{t('fin.periods.empty')}</p>
                   </div>
                 </td>
               </tr>
@@ -357,7 +358,7 @@ export function PayrollPeriodList() {
                         disabled={period.status === 'CLOSED'}
                         onClick={() => setClosing(period)}
                         className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
-                        title="Close Period"
+                        title={t('fin.periods.action.close')}
                       >
                         <Lock size={15} />
                       </button>
@@ -370,11 +371,11 @@ export function PayrollPeriodList() {
         </table>
       </div>
 
-      <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Add Payroll Period">
+      <Modal open={showCreate} onClose={() => setShowCreate(false)} title={t('fin.periods.modal.create')}>
         <PeriodForm onSave={handleCreate} onClose={() => setShowCreate(false)} />
       </Modal>
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Edit Payroll Period">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={t('fin.periods.modal.edit')}>
         {editing && <PeriodForm initial={editing} onSave={handleUpdate} onClose={() => setEditing(null)} />}
       </Modal>
 
@@ -382,7 +383,7 @@ export function PayrollPeriodList() {
         open={!!closing}
         onClose={() => setClosing(null)}
         onConfirm={handleClose}
-        title="Close Payroll Period"
+        title={t('fin.periods.modal.close')}
         message={`Close "${closing?.name}"? Setelah ditutup, payroll run baru tidak bisa dibuat untuk period ini.`}
         confirmText="Close"
       />
