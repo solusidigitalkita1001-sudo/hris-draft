@@ -171,7 +171,7 @@ const base = {
     'employees.detail.actions.careerTransaction': 'Transaksi Karier',
     'employees.detail.actions.back': 'Kembali',
     'employees.detail.actions.backToEmployees': 'Kembali ke Daftar Karyawan',
-    'employees.detail.sections.overview.label': 'Overview',
+    'employees.detail.sections.overview.label': 'Ringkasan',
     'employees.detail.sections.overview.description': 'Ringkasan utama karyawan, organisasi, administrasi, dan snapshot terbaru.',
     'employees.detail.sections.profile.label': 'Detail Profil',
     'employees.detail.sections.profile.description': 'Keluarga, pendidikan, kontak darurat, training, skill, pengalaman, dan lampiran.',

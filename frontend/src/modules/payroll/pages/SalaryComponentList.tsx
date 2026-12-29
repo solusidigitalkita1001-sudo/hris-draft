@@ -10,6 +10,7 @@ import { Select2 } from '@/components/ui/select2';
 import { Plus, Search, RefreshCw, Wallet, Percent, Pencil, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/errors';
 import { useI18n } from '@/i18n/provider';
+import { calculationMethodLabel, salaryComponentTypeLabel } from '@/utils/enum-label';
 
 function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   if (!open) return null;
@@ -405,10 +406,10 @@ function SalaryComponentListForCompany({ companyId }: { companyId: string }) {
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
                         : 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400'
                     }`}>
-                      {comp.type}
+                      {salaryComponentTypeLabel(comp.type, t)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-center text-sm text-muted-foreground">{comp.calculationMethod}
+                  <td className="px-4 py-3 text-center text-sm text-muted-foreground">{calculationMethodLabel(comp.calculationMethod, t)}
                     {comp.formulaVersions?.some(version => version.status === 'PUBLISHED') && <span className="block">{t('fin.salary.formulaScheduled')}</span>}
                   </td>
                   <td className="px-4 py-3 text-right text-sm">

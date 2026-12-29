@@ -11,6 +11,7 @@ import { formatDate } from '@/utils/format';
 import { apiErrorMessage } from '@/lib/errors';
 import { useCompanyStore } from '@/stores/company.store';
 import { useI18n } from '@/i18n/provider';
+import { payrollFrequencyLabel, payrollPeriodStatusLabel } from '@/utils/enum-label';
 
 function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   if (!open) return null;
@@ -328,7 +329,7 @@ export function PayrollPeriodList() {
                   <td className="px-4 py-3">
                     <span className="text-sm font-mono text-muted-foreground">{period.code}</span>
                   </td>
-                  <td className="px-4 py-3 text-center text-sm text-muted-foreground">{period.frequency}</td>
+                  <td className="px-4 py-3 text-center text-sm text-muted-foreground">{payrollFrequencyLabel(period.frequency, t)}</td>
                   <td className="px-4 py-3 text-center text-sm">{formatDate(period.startDate)}</td>
                   <td className="px-4 py-3 text-center text-sm">{formatDate(period.endDate)}</td>
                   <td className="px-4 py-3 text-center text-sm">{formatDate(period.payDate)}</td>
@@ -340,7 +341,7 @@ export function PayrollPeriodList() {
                           ? 'bg-gray-50 text-gray-700 dark:bg-gray-900 dark:text-gray-400'
                           : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
                     }`}>
-                      {period.status}
+                      {payrollPeriodStatusLabel(period.status, t)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
