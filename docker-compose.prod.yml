@@ -115,8 +115,12 @@ services:
       context: .
       dockerfile: docker/node-frontend/Dockerfile
       args:
-        # Overridable per deployment; the default keeps this host working.
-        VITE_API_URL: ${VITE_API_URL:-http://srv540825.hstgr.cloud:8084/api/v1}
+        # RELATIF, bukan absolut: SPA dan API dilayani dari origin yang sama
+        # (reverse proxy host meneruskan /api/ ke backend), jadi tidak ada nama
+        # host yang terpanggang ke dalam bundel. Pindah domain atau pindah
+        # server berikutnya tidak perlu build ulang frontend. Override hanya
+        # bila API memang berada di origin lain.
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
     restart: unless-stopped
     networks:
       - proxy
