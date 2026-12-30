@@ -570,7 +570,15 @@ export function EmployeeDetailPage() {
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                 <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[24px] border border-border bg-muted/20">
                   {employee.avatar ? (
-                    <img src={employee.avatar} alt="" className="h-24 w-24 rounded-[24px] object-cover" />
+                    <img
+                        src={employee.avatar}
+                        alt=""
+                        width={96}
+                        height={96}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-24 w-24 rounded-[24px] object-cover"
+                      />
                   ) : (
                     <UserRound size={38} className="text-muted-foreground" />
                   )}

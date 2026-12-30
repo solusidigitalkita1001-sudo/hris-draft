@@ -356,7 +356,15 @@ export function EmployeeListPage() {
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                         {emp.avatar ? (
-                          <img src={emp.avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
+                          <img
+                              src={emp.avatar}
+                              alt=""
+                              width={32}
+                              height={32}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-8 h-8 rounded-full object-cover"
+                            />
                         ) : (
                           <UserRound size={16} className="text-primary" />
                         )}
