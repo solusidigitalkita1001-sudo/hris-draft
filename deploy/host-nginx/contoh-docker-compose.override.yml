@@ -1,0 +1,15 @@
+# Override khusus server nalara: nginx HOST yang memegang :80/:443 dan
+# melakukan terminasi TLS untuk semua proyek, jadi stack ini tidak boleh
+# merebut port publik. Yang dipublikasikan hanya ke 127.0.0.1, lalu vhost
+# hris.nalara.digital meneruskannya — SPA dan API berada di SATU origin.
+services:
+  backend:
+    ports:
+      - "127.0.0.1:3300:3000"
+  frontend:
+    ports:
+      - "127.0.0.1:8095:80"
+  # Vhost API bawaan repo tidak dipakai di sini: host nginx sudah menjadi
+  # pintu masuknya, jadi satu lapis proxy lagi hanya menambah lompatan.
+  nginx:
+    profiles: ["tidak-dipakai-di-host-ini"]
