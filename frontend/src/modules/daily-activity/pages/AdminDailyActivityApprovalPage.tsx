@@ -406,7 +406,13 @@ export function AdminDailyActivityApprovalPage() {
                   rel="noreferrer noopener"
                   className="block rounded-lg border border-border overflow-hidden"
                 >
-                  <img src={detail.photoUrl} alt={t('ess.dailyActivity.admin.detailCard.photoAlt')} className="w-full max-h-64 object-cover" />
+                  <img
+                      src={detail.photoUrl}
+                      alt={t('ess.dailyActivity.admin.detailCard.photoAlt')}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full max-h-64 object-cover"
+                    />
                 </a>
               </div>
             )}

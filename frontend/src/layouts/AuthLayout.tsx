@@ -29,11 +29,23 @@ export function AuthLayout() {
 
       {/* Kanan — foto kantor + scrim */}
       <div className="relative hidden overflow-hidden lg:col-span-2 lg:block">
-        <img
-          src="/login-cover.jpg"
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        {/*
+          WebP lebih dulu, JPEG sebagai jaring pengaman untuk browser lawas:
+          207 KB → 61 KB untuk gambar yang dimuat SETIAP kali layar login
+          dibuka. `decoding`/`fetchPriority` menjaganya tidak menahan render
+          form login — ini hiasan, bukan isi.
+        */}
+        <picture>
+          <source srcSet="/login-cover.webp" type="image/webp" />
+          <img
+            src="/login-cover.jpg"
+            alt=""
+            loading="eager"
+            decoding="async"
+            fetchPriority="low"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </picture>
         <div
           className="absolute inset-0"
           style={{

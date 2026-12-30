@@ -57,6 +57,16 @@ fi
 if [ "$HTTPS_ENABLED" = "true" ]; then
     COMPOSE_ARGS+=( -f "$HTTPS_COMPOSE_FILE" )
 fi
+# Override milik server, di-gitignore dan karenanya tidak pernah ikut repo:
+# tiap host punya topologi pintu masuk sendiri. Pada server yang nginx-nya
+# dipakai bersama proyek lain, stack ini tidak boleh merebut :80/:443 — ia
+# hanya mempublikasikan ke 127.0.0.1 dan vhost host yang meneruskan. Compose
+# memuat override semacam ini otomatis HANYA untuk docker-compose.yml, jadi
+# dengan -f eksplisit ia harus disebut sendiri di sini.
+LOCAL_COMPOSE_OVERRIDE="${LOCAL_COMPOSE_OVERRIDE:-docker-compose.override.yml}"
+if [ -f "$LOCAL_COMPOSE_OVERRIDE" ]; then
+    COMPOSE_ARGS+=( -f "$LOCAL_COMPOSE_OVERRIDE" )
+fi
 
 compose() {
     docker compose "${COMPOSE_ARGS[@]}" "$@"
@@ -375,7 +385,7 @@ fi
 log "HRIS deployment started"
 
 echo "Deploy dir    : $DEPLOY_DIR"
-echo "Compose file  : $COMPOSE_FILE"
+echo "Compose file  : $COMPOSE_FILE$( [ -f "$LOCAL_COMPOSE_OVERRIDE" ] && printf " + %s" "$LOCAL_COMPOSE_OVERRIDE" )"
 echo "HTTPS enabled : $HTTPS_ENABLED"
 echo "Backend       : $BACKEND_CONTAINER"
 echo "Started       : $(date '+%Y-%m-%d %H:%M:%S')"

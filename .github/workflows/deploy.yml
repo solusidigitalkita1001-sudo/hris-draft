@@ -81,6 +81,8 @@ jobs:
           # the time this job runs (another push could have landed since).
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
           HTTPS_ENABLED: ${{ vars.HTTPS_ENABLED || 'false' }}
+          # Kosong = pakai bawaan di dalam skrip (/nalara-project/hris-draft).
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
 
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -88,7 +90,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
 
-          envs: ROLLBACK_REF,DEPLOY_SHA,HTTPS_ENABLED
+          envs: ROLLBACK_REF,DEPLOY_SHA,HTTPS_ENABLED,DEPLOY_DIR
 
           timeout: 60s
           command_timeout: 35m
@@ -96,7 +98,10 @@ jobs:
           script: |
             set -euo pipefail
 
-            DEPLOY_DIR="/root/projects/dev/hris-draft"
+            # Lokasi checkout di server. Dapat ditimpa lewat variabel repo
+            # DEPLOY_DIR supaya pindah hosting tidak menuntut ubah workflow;
+            # nilai bawaan mengikuti konvensi server nalara (/nalara-project/hris-draft).
+            DEPLOY_DIR="${DEPLOY_DIR:-/nalara-project/hris-draft}"
             ENV_FILE="$DEPLOY_DIR/backend/.env"
 
             echo "=========================================="
