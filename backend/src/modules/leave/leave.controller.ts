@@ -45,9 +45,20 @@ export class LeaveController {
     catch (error) { next(error); }
   }
 
+  /**
+   * Baris yang dulu ada di sini menimpa `req.body.employeeId` dengan karyawan
+   * yang login, TANPA SYARAT. Akibatnya HR pun hanya bisa mengajukan cuti untuk
+   * dirinya sendiri (temuan audit T-22), padahal service sejak awal sudah
+   * membayangkan pengaju yang bukan karyawannya.
+   *
+   * Penimpaan itu juga bukan gerbang keamanan yang benar: ia MEMBUNGKAM
+   * permintaan alih-alih menolaknya (pengaju tidak pernah tahu idnya diganti),
+   * dan ia tidak berlaku sama sekali bagi akun yang tidak tertaut karyawan.
+   * Gerbangnya kini di service dan dihitung dari data scope — lihat
+   * `createLeaveRequest`.
+   */
   async create(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      if (req.user?.employeeId) req.body.employeeId = req.user.employeeId;
       res.status(201).json(Result.created(await leaveService.createLeaveRequest(req.body)));
     } catch (error) { next(error); }
   }

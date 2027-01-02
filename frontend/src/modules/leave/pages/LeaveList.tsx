@@ -12,6 +12,7 @@ import { useCompanyStore } from '@/stores/company.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { popup } from '@/stores/popup.store';
 import { LeaveRequestForm } from '@/modules/leave/components/LeaveRequestForm';
+import { requestedByLabel } from '@/modules/leave/requested-by';
 import { useI18n } from '@/i18n/provider';
 import type { TranslationKey } from '@/i18n/translations';
 
@@ -143,16 +144,15 @@ export function LeaveList() {
               <RefreshCw size={16} className="mr-2" />
               {t('common.refresh')}
             </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                if (!user?.employeeId) {
-                  toast.error(t('ess.leave.toast.notLinked'));
-                  return;
-                }
-                setShowNewRequest(true);
-              }}
-            >
+            {/*
+              Dulu tombol ini mati total bagi akun yang tidak tertaut karyawan.
+              Itu salah arah sejak T-22: akun HR yang tidak tertaut karyawan
+              justru yang paling butuh mengajukan atas nama orang lain — yang
+              tidak bisa ia lakukan hanyalah mengajukan untuk dirinya sendiri.
+              Formnya sendiri yang memutuskan: tanpa satu pun karyawan dalam
+              scope, ia yang bersuara.
+            */}
+            <Button size="sm" onClick={() => setShowNewRequest(true)}>
               <Plus size={16} className="mr-2" />
               {t('ess.leave.list.newRequest')}
             </Button>
@@ -219,7 +219,19 @@ export function LeaveList() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-1">{STATUS_ICONS[r.status]}</div>
-                      <p className="text-sm font-medium">{r.employee?.fullName || '-'}</p>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">{r.employee?.fullName || '-'}</p>
+                        {/*
+                          Hanya muncul saat pembuatnya BUKAN karyawan yang
+                          dicutikan: approver berhak tahu pengajuan ini datang
+                          dari HR, bukan dari yang bersangkutan.
+                        */}
+                        {requestedByLabel(r) && (
+                          <p className="text-[11px] text-muted-foreground">
+                            {t('ess.leave.list.requestedBy', { name: requestedByLabel(r) })}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">{r.leaveType?.name || '-'}</td>
@@ -282,7 +294,7 @@ export function LeaveList() {
         </table>
       </div>
 
-      {showNewRequest && user?.employeeId && (
+      {showNewRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowNewRequest(false)}>
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-border w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -294,7 +306,7 @@ export function LeaveList() {
             <div className="p-5">
               <LeaveRequestForm
                 companyId={companyId}
-                employeeId={user.employeeId}
+                selfEmployeeId={user?.employeeId ?? null}
                 onSuccess={fetchData}
                 onClose={() => setShowNewRequest(false)}
               />

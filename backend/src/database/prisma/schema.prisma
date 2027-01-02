@@ -2356,6 +2356,8 @@ model User {
   createdCareerTransactions  EmployeeCareerTransaction[]
   companyAccesses            UserCompanyAccess[]
   approvedCompanyAssignments EmployeeCompanyAssignment[]
+  /// Pengajuan cuti yang user ini buat, termasuk yang atas nama karyawan lain (T-22).
+  leaveRequestsCreated       LeaveRequest[]              @relation("LeaveRequestCreator")
   /// D.1 Announcements (pengumuman yang dibuat user sebagai HR/ADMIN)
   announcementsCreated       Announcement[]
   /// D.1 Read status pengumuman per user
@@ -3583,11 +3585,18 @@ model LeaveRequest {
   approvedBy      String?     @map("approved_by") @db.VarChar(36)
   approvedAt      DateTime?   @map("approved_at")
   rejectionReason String?     @map("rejection_reason") @db.Text
+  /// User yang MEMBUAT pengajuan, yang tidak selalu karyawan yang dicutikan:
+  /// HR boleh mengajukan atas nama karyawan selama karyawan itu di dalam data
+  /// scope-nya (T-22). Null untuk baris yang lahir sebelum kolom ini ada —
+  /// ditinggal null alih-alih ditebak ke employeeId, karena menebak akan
+  /// mengklaim jejak pengaju yang tidak pernah tercatat.
+  createdBy       String?     @map("created_by") @db.VarChar(36)
   createdAt       DateTime    @default(now()) @map("created_at")
   updatedAt       DateTime    @updatedAt @map("updated_at")
   deletedAt       DateTime?   @map("deleted_at")
 
   employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  creator   User?     @relation("LeaveRequestCreator", fields: [createdBy], references: [id], onDelete: SetNull)
   company   Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
   leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
 

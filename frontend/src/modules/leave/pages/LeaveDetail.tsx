@@ -12,6 +12,7 @@ import {
 import { formatDate, formatDateTime } from '@/utils/format';
 import { apiErrorMessage } from '@/lib/errors';
 import { appConfig } from '@/config/app';
+import { requestedByLabel } from '@/modules/leave/requested-by';
 import { useI18n } from '@/i18n/provider';
 import type { TranslationKey } from '@/i18n/translations';
 
@@ -263,6 +264,12 @@ export function LeaveDetail() {
               <div>
                 <p className="text-sm font-medium">{request.employee?.fullName || '-'}</p>
                 <p className="text-xs text-muted-foreground font-mono">{request.employee?.employeeNumber}</p>
+                {/* Muncul hanya bila pengajuan dibuat orang lain (T-22). */}
+                {requestedByLabel(request) && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {t('ess.leave.list.requestedBy', { name: requestedByLabel(request) })}
+                  </p>
+                )}
               </div>
             </div>
           </div>

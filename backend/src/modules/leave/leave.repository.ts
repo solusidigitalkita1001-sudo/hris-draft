@@ -38,6 +38,9 @@ export class LeaveRepository {
       include: {
         employee: { select: { id: true, fullName: true, employeeNumber: true } },
         leaveType: { select: { id: true, name: true, code: true, isPaid: true } },
+        /// Pengaju, untuk membedakan cuti yang diajukan karyawan sendiri dari
+        /// yang diajukan HR atas namanya (T-22). Null pada baris lama.
+        creator: { select: { id: true, email: true, employee: { select: { id: true, fullName: true } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -49,6 +52,9 @@ export class LeaveRepository {
       include: {
         employee: { select: { id: true, fullName: true, employeeNumber: true, department: { select: { name: true } } } },
         leaveType: true,
+        /// Pengaju, untuk membedakan cuti yang diajukan karyawan sendiri dari
+        /// yang diajukan HR atas namanya (T-22). Null pada baris lama.
+        creator: { select: { id: true, email: true, employee: { select: { id: true, fullName: true } } } },
       },
     });
   }
@@ -93,7 +99,7 @@ export class LeaveRepository {
    *   per jenis cuti + saldo). Diteruskan agar angka tersimpan identik dengan
    *   angka yang diuji; tanpa itu hitungan diulang di sini.
    */
-  async createLeaveRequest(data: CreateLeaveRequestDTO, precomputedTotalDays?: number) {
+  async createLeaveRequest(data: CreateLeaveRequestDTO, precomputedTotalDays?: number, createdBy?: string | null) {
     const start = new Date(data.startDate);
     const end = new Date(data.endDate);
     const totalDays = precomputedTotalDays ?? await this.countLeaveDays(data.employeeId, data.companyId, start, end);
@@ -108,10 +114,14 @@ export class LeaveRepository {
         totalDays,
         reason: data.reason,
         attachment: data.attachment,
+        createdBy: createdBy ?? null,
       },
       include: {
         employee: { select: { id: true, fullName: true, employeeNumber: true } },
         leaveType: { select: { id: true, name: true, code: true } },
+        /// Pengaju, untuk membedakan cuti yang diajukan karyawan sendiri dari
+        /// yang diajukan HR atas namanya (T-22). Null pada baris lama.
+        creator: { select: { id: true, email: true, employee: { select: { id: true, fullName: true } } } },
       },
     });
   }
