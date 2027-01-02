@@ -9,6 +9,7 @@ export class AuditLogController {
     const {
       companyId,
       action,
+      excludeActions,
       entity,
       userId,
       entityId,
@@ -23,6 +24,18 @@ export class AuditLogController {
 
     if (resolvedCompanyId) where.companyId = resolvedCompanyId;
     if (action) where.action = action as string;
+    // Akses lintas-tenant seorang SUPER_ADMIN dicatat satu baris PER REQUEST
+    // (CompanyScope.ts), jadi satu sesi penelusuran menenggelamkan tindakan
+    // bisnis di halaman audit (temuan T-35). Pengecualian diminta EKSPLISIT oleh
+    // pemanggil, bukan jadi bawaan server: bawaan yang menyembunyikan baris akan
+    // mengubah arti jawaban bagi setiap konsumen lain, termasuk ekspor CSV —
+    // dan baris yang disembunyikan diam-diam adalah kebalikan dari audit.
+    // Disaring di kueri, bukan setelah halaman terambil, supaya jumlah halaman
+    // dan total barisnya tetap jujur terhadap apa yang ditampilkan.
+    if (!action && excludeActions) {
+      const excluded = String(excludeActions).split(',').map((value) => value.trim()).filter(Boolean);
+      if (excluded.length) where.action = { notIn: excluded };
+    }
     if (entity) where.entity = { contains: entity as string };
     if (userId) where.userId = userId as string;
     if (entityId) where.entityId = { contains: entityId as string };
