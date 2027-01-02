@@ -25,6 +25,17 @@ const GROUPS: Array<{ id: string; label: TranslationKey; matches: (key: string) 
   { id: 'recruitment', label: 'adm.set.group.recruitment', matches: key => key.startsWith('recruitment_') },
 ];
 
+/**
+ * Nama setelan yang terbaca saat katalognya mendahului salinan teksnya.
+ * `public_career_page_enabled` → "Public career page enabled". Bukan pengganti
+ * label yang ditulis manusia — ia tidak bisa mengarang penjelasannya — tapi
+ * jauh lebih baik daripada memperlihatkan nama kolom (T-36).
+ */
+function humanizeSettingKey(key: string) {
+  const words = key.replace(/[._-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
+}
+
 export function CompanySettingsPage() {
   const { t } = useI18n();
   const canView = useAuthStore(state => state.hasPermission('settings', 'read'));
@@ -67,9 +78,15 @@ export function CompanySettingsPage() {
     // t() returns the key itself when a translation is missing, which is the
     // fallback that matters here: a setting the server adds before its copy is
     // written must still be visible and editable, never silently dropped.
+    //
+    // Visible, though, used to mean the raw storage key: `public_career_page_enabled`
+    // sat in the list next to properly written labels (T-36). A humanised key is
+    // still a fallback — it cannot invent the explanation an author would write —
+    // but it reads as a setting name instead of a column name.
     const translationKey = `adm.set.${prefix}.${key}` as TranslationKey;
     const text = t(translationKey);
-    return text === translationKey ? (prefix === 'key' ? key : '') : text;
+    if (text !== translationKey) return text;
+    return prefix === 'key' ? humanizeSettingKey(key) : '';
   }, [t]);
 
   async function save() {
@@ -100,10 +117,13 @@ export function CompanySettingsPage() {
   }, [catalog]);
 
   if (!canView) {
-    return <main className="p-6"><p className="text-sm">{t('adm.set.needReadPerm')}</p></main>;
+    return <section className="p-6"><p className="text-sm">{t('adm.set.needReadPerm')}</p></section>;
   }
 
-  return <main className="p-4 sm:p-6">
+  // <section>, bukan <main>: DashboardLayout sudah memasang satu <main> di
+  // sekeliling halaman ini, dan dua <main> bersarang membuat pembaca layar
+  // kehilangan penanda "konten utama" (T-37).
+  return <section className="p-4 sm:p-6">
     <h1 className="text-xl font-semibold">{t('adm.set.title')}</h1>
     <p className="mt-2 max-w-prose text-sm text-muted-foreground">{t('adm.set.description')}</p>
     {!canSave && <p className="mt-3 max-w-prose text-sm text-muted-foreground">{t('adm.set.readOnly')}</p>}
@@ -180,7 +200,7 @@ export function CompanySettingsPage() {
         {changed.length ? t('adm.set.changedCount', { count: changed.length }) : t('adm.set.noChanges')}
       </p>
     </div>}
-  </main>;
+  </section>;
 }
 
 export default CompanySettingsPage;

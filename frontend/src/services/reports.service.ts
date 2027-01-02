@@ -3,7 +3,8 @@ import api from './api';
 // ─── Types ──────────────────────────────────────────────
 export interface HeadcountReport {
   total: number;
-  byDepartment: { departmentId: string; departmentName: string; count: number }[];
+  /** `departmentId` null = karyawan tanpa departemen; server mengisi namanya 'Unknown'. */
+  byDepartment: { departmentId: string | null; departmentName: string; count: number }[];
   byStatus: { status: string; count: number }[];
   byGender: { gender: string; count: number }[];
 }

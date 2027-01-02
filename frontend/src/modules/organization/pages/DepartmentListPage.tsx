@@ -116,9 +116,25 @@ export function DepartmentListPage() {
                   <td className="px-4 py-3 text-sm text-muted-foreground">{d.costCenter || '-'}</td>
                   <td className="px-4 py-3 text-center text-sm">{d._count?.children || 0}</td>
                   <td className="px-4 py-3 text-center text-sm">{d._count?.positions || 0}</td>
+                  {/*
+                    Tombol ikon tanpa nama terbaca: pembaca layar mengumumkannya
+                    sebagai "button" saja, dan pengguna awas harus menebak arti
+                    ikonnya (T-51). Nama objeknya ikut disebut supaya dua baris
+                    berturut-turut tidak terdengar sama.
+                  */}
                   <td className="px-4 py-3 text-right"><div className="flex justify-end gap-1">
-                      <button onClick={() => setEditing(d)} className="p-1.5 rounded-lg hover:bg-muted"><Pencil size={15} /></button>
-                      <button onClick={() => setDeleting(d)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"><Trash2 size={15} /></button></div></td>
+                      <button
+                        onClick={() => setEditing(d)}
+                        aria-label={t('wf.org.departments.action.edit', { name: d.name })}
+                        title={t('wf.org.departments.action.edit', { name: d.name })}
+                        className="p-1.5 rounded-lg hover:bg-muted"
+                      ><Pencil size={15} aria-hidden="true" /></button>
+                      <button
+                        onClick={() => setDeleting(d)}
+                        aria-label={t('wf.org.departments.action.delete', { name: d.name })}
+                        title={t('wf.org.departments.action.delete', { name: d.name })}
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"
+                      ><Trash2 size={15} aria-hidden="true" /></button></div></td>
                 </tr>
               ))}
           </tbody>

@@ -58,7 +58,15 @@ function HeadcountByDeptChart({ headcount, t }: { headcount: HeadcountReport; t:
   const top = sorted.slice(0, 6);
   const restCount = sorted.slice(6).reduce((sum, row) => sum + row.count, 0);
   const rows = [
-    ...top.map((row) => ({ name: row.departmentName, jumlah: row.count })),
+    // `departmentName` datang dari server sebagai 'Unknown' untuk karyawan tanpa
+    // departemen — istilah kode berbahasa Inggris yang bocor ke grafik, dan tidak
+    // cocok dengan "-" yang dipakai daftar karyawan (T-03/T-15). Yang dipakai di
+    // sini `departmentId`-nya, yang memang null, jadi label ini tidak bergantung
+    // pada pencocokan teks.
+    ...top.map((row) => ({
+      name: row.departmentId ? row.departmentName : t('ops.dashboard.analytics.headcount.noDepartment'),
+      jumlah: row.count,
+    })),
     ...(restCount > 0 ? [{ name: t('ops.dashboard.analytics.others'), jumlah: restCount }] : []),
   ];
 

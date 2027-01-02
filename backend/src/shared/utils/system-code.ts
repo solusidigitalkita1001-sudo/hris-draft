@@ -14,7 +14,19 @@ function normalizeSegment(value: string, maxLength = 10) {
     .replace(/^-+|-+$/g, '')
     .replace(/-{2,}/g, '-');
 
-  return normalized.slice(0, maxLength) || 'ITEM';
+  if (normalized.length <= maxLength) return normalized || 'ITEM';
+
+  // Pemotongan keras memotong token di tengah: nama "AUDIT-20261227 Cabang Uji"
+  // menghasilkan "AUDIT-202612", yang berdampingan dengan segmen tanggal kode
+  // ini terbaca sebagai dua tanggal yang berantakan (temuan audit T-07).
+  // Dipotong pada pemisah terakhir yang masih muat, sehingga yang tersisa
+  // selalu kata utuh; kalau tidak ada pemisah sama sekali (satu kata panjang),
+  // barulah potongan keras dipakai.
+  const trimmed = normalized.slice(0, maxLength);
+  const lastSeparator = trimmed.lastIndexOf('-');
+  const onTokenBoundary = lastSeparator > 0 ? trimmed.slice(0, lastSeparator) : trimmed;
+
+  return onTokenBoundary.replace(/-+$/, '') || 'ITEM';
 }
 
 function buildCandidate(prefix: string, label?: string, maxLength = 50) {

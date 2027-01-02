@@ -22,6 +22,13 @@ const ACTION_STYLES: Record<string, string> = {
   EXPORT: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-400',
 };
 
+/**
+ * Aksi yang ditulis CompanyScope untuk SETIAP request lintas-tenant seorang
+ * SUPER_ADMIN. Satu sesi penelusuran menghasilkan ratusan baris ini, dan
+ * tindakan bisnis tenggelam di antaranya.
+ */
+const TENANT_ACCESS_ACTION = 'SUPER_ADMIN_TENANT_ACCESS';
+
 export function AdminAuditLogPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -37,7 +44,12 @@ export function AdminAuditLogPage() {
   const [ipAddress, setIpAddress] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  // Dikecualikan secara bawaan, bukan dihapus: pencatatannya di CompanyScope
+  // sengaja merekam tiap request lintas-tenant, dan auditor harus tetap bisa
+  // memunculkannya (T-35).
+  const [showTenantAccess, setShowTenantAccess] = useState(false);
   const companyId = activeCompany?.id || '';
+  const excludeActions = showTenantAccess ? undefined : TENANT_ACCESS_ACTION;
 
   const actionOptions = [
     { value: '', label: t('adm.audit.allActions') },
@@ -58,6 +70,7 @@ export function AdminAuditLogPage() {
         companyId: companyId || undefined,
         search: search.trim() || undefined,
         action: action || undefined,
+        excludeActions,
         entity: entity.trim() || undefined,
         entityId: entityId.trim() || undefined,
         ipAddress: ipAddress.trim() || undefined,
@@ -75,13 +88,13 @@ export function AdminAuditLogPage() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t stabil terhadap data fetch; deps mengikuti filter
-  }, [action, companyId, endDate, entity, entityId, ipAddress, page, search, startDate]);
+  }, [action, companyId, endDate, entity, entityId, excludeActions, ipAddress, page, search, startDate]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
   useEffect(() => {
     setPage(1);
-  }, [search, action, entity, entityId, ipAddress, startDate, endDate, companyId]);
+  }, [search, action, entity, entityId, excludeActions, ipAddress, startDate, endDate, companyId]);
 
   const handleExport = async () => {
     try {
@@ -89,6 +102,9 @@ export function AdminAuditLogPage() {
         companyId: companyId || undefined,
         search: search.trim() || undefined,
         action: action || undefined,
+        // Ekspor mengikuti apa yang sedang dilihat; kalau tidak, berkas CSV-nya
+        // berisi ribuan baris yang sengaja disembunyikan dari layar.
+        excludeActions,
         entity: entity.trim() || undefined,
         entityId: entityId.trim() || undefined,
         ipAddress: ipAddress.trim() || undefined,
@@ -119,6 +135,14 @@ export function AdminAuditLogPage() {
             <Button variant="outline" size="sm" onClick={fetchData}>
               <RefreshCw size={16} className="mr-2" />
               {t('common.refresh')}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-pressed={showTenantAccess}
+              onClick={() => setShowTenantAccess((current) => !current)}
+            >
+              {showTenantAccess ? t('adm.audit.hideTenantAccess') : t('adm.audit.showTenantAccess')}
             </Button>
             <Button size="sm" variant="outline" onClick={handleExport}>
               <Download size={16} className="mr-2" />

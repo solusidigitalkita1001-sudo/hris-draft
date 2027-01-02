@@ -25,6 +25,8 @@ class AuditLogService {
   async getAll(params: {
     companyId?: string;
     action?: string;
+    /** Kode aksi yang dikecualikan (CSV). Server hanya menghormatinya bila `action` kosong. */
+    excludeActions?: string;
     entity?: string;
     userId?: string;
     entityId?: string;
@@ -47,6 +49,8 @@ class AuditLogService {
   async exportCsv(params: {
     companyId?: string;
     action?: string;
+    /** Sama seperti getAll: ekspor mengikuti saringan yang sedang berlaku di layar. */
+    excludeActions?: string;
     entity?: string;
     userId?: string;
     entityId?: string;
