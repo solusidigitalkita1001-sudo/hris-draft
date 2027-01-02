@@ -694,9 +694,13 @@ export function BranchListPage() {
                   {branch.attendancePolicy ? (
                     <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                       <span className="rounded-full bg-background px-2 py-1">
-                        {t('organization.branches.policy.summary.radius', {
-                          radius: branch.attendancePolicy.gpsRadiusMeters ?? '-',
-                        })}
+                        {/* "Radius: - m" adalah satuan tanpa angka (T-09); cabang
+                            tanpa geofence mengatakannya dengan kalimat. */}
+                        {branch.attendancePolicy.gpsRadiusMeters
+                          ? t('organization.branches.policy.summary.radius', {
+                              radius: branch.attendancePolicy.gpsRadiusMeters,
+                            })
+                          : t('organization.branches.policy.summary.noRadius')}
                       </span>
                       <span className="rounded-full bg-background px-2 py-1">
                         {t('organization.branches.policy.summary.lateTolerance', {

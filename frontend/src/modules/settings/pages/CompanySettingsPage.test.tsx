@@ -51,10 +51,13 @@ describe('company settings page', () => {
 
   it('shows a setting no group claims instead of dropping it', async () => {
     renderPage();
-    // No label copy exists for it either, so the key itself must be the label:
-    // a setting added server-side has to stay reachable before its UI copy is
-    // written, which is the whole point of reading the catalog from the server.
-    expect(await screen.findByLabelText('some_future_setting')).toBeTruthy();
+    // No label copy exists for it either, and the setting must STILL be
+    // reachable and editable — that is the whole point of reading the catalog
+    // from the server. What changed with T-36 is only how the fallback reads:
+    // the raw storage key (`some_future_setting`) used to sit in the list next
+    // to properly written labels, so it is humanised now. The guarantee being
+    // tested is unchanged: nothing disappears for lack of copy.
+    expect(await screen.findByLabelText('Some future setting')).toBeTruthy();
     expect(screen.getByText('Lainnya')).toBeTruthy();
   });
 

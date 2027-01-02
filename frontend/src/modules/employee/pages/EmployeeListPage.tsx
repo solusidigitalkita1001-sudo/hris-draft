@@ -372,7 +372,7 @@ export function EmployeeListPage() {
                   <td className="px-4 py-3">
                     <span className="text-sm font-mono text-muted-foreground">{emp.employeeNumber}</span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{emp.department?.name || '-'}</td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">{emp.department?.name || t('ops.dashboard.analytics.headcount.noDepartment')}</td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">{emp.position?.name || '-'}</td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">{employmentTypeLabel(emp.employmentType, t)}</td>
                   <td className="px-4 py-3 text-center">

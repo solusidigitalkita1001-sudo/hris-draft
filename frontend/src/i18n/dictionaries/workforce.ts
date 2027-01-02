@@ -453,6 +453,8 @@ export const workforceDictionary = defineDictionary({
     'wf.org.departments.toast.created': 'Departemen berhasil dibuat',
     'wf.org.departments.toast.loadFailed': 'Gagal memuat departemen',
     'wf.org.departments.modal.create': 'Buat Departemen',
+    'wf.org.departments.action.edit': 'Ubah departemen {{name}}',
+    'wf.org.departments.action.delete': 'Hapus departemen {{name}}',
     'wf.org.departments.modal.edit': 'Edit Departemen',
 
     // ── Organisasi: Grup Perusahaan ───────────────────────
@@ -1139,6 +1141,8 @@ export const workforceDictionary = defineDictionary({
     'wf.org.departments.toast.created': 'Department created',
     'wf.org.departments.toast.loadFailed': 'Failed to load departments',
     'wf.org.departments.modal.create': 'Create Department',
+    'wf.org.departments.action.edit': 'Edit department {{name}}',
+    'wf.org.departments.action.delete': 'Delete department {{name}}',
     'wf.org.departments.modal.edit': 'Edit Department',
 
     // ── Organization: Company Groups ──────────────────────
