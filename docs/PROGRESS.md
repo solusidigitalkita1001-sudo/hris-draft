@@ -1440,3 +1440,74 @@ Belum dikerjakan dan tetap terbuka: sisi server (cron backup + rclone, cert
 TLS + HTTPS_ENABLED, uptime monitor + error tracking, ganti kredensial default
 MySQL/RabbitMQ) dan fixture mobile BE-02/BE-05 yang menunggu data dari pemilik.
 
+
+## Tugas — temuan audit e2e yang ditangguhkan akhirnya dikerjakan
+
+Audit 27 Des menyisakan dua kelompok yang sengaja ditunda: dua celah produk
+(T-22, T-32) dan delapan temuan kosmetik. Keduanya dikerjakan 2 Jan 2027 dan
+dipecah jadi dua PR **bukan demi kerapian, melainkan karena gerbang
+verifikasinya memang beda**: T-22 mengubah skema dan karena itu wajib lewat
+suite integrasi MySQL nyata, sementara delapan temuan kosmetik cukup bergerbang
+build frontend. Menyandera perbaikan sepele di belakang gerbang terberat tidak
+ada untungnya.
+
+Yang menarik dari keduanya: **tidak satu pun ternyata fitur dari nol**.
+
+- **T-22** — `leaveService.createLeaveRequest` sejak awal sudah membayangkan
+  pengaju yang bukan karyawannya (ada cek IDOR yang meloloskan role berwenang).
+  Yang memblokir satu baris di controller yang menimpa `req.body.employeeId`
+  tanpa syarat. Baris itu juga bukan gerbang keamanan yang benar: ia MEMBUNGKAM
+  permintaan alih-alih menolaknya, dan tidak berlaku sama sekali bagi akun yang
+  tidak tertaut karyawan. Gerbangnya dipindah ke `assertEmployeeInScope`,
+  sehingga batas "siapa boleh atas nama siapa" tidak lagi ditulis tangan di satu
+  berkas melainkan mewarisi data scope yang sudah berlaku di modul lain.
+- **T-32** — pemilih role-nya sudah ada, hanya dibungkus `formMode === 'edit'`.
+  Mode create memaksa `[employeeRoleId]`, dan ketika daftar role datang kosong
+  (T-31) nilainya ikut kosong lalu form berhenti tanpa pesan. Itulah kenapa
+  tombolnya terasa mati total, bukan karena rolenya hilang dari database.
+- **T-07** — "tanggal dobel" pada kode cabang ternyata bukan tanggal dobel. Yang
+  kedua adalah sisa NAMA cabang yang dipotong keras di karakter ke-12, tepat di
+  tengah angka tanggal yang kebetulan ada di namanya.
+
+### Keputusan yang mengikat
+
+- Batas pengajuan atas nama orang lain **dihitung dari data scope**, bukan dari
+  daftar role. Konsekuensinya otomatis mengikuti keputusan Gelombang 1: role
+  company-wide se-perusahaan, MANAGER hanya tim yang ia kepalai, sisanya hanya
+  dirinya. Di luar scope → 404, mengikuti kontrak IDOR modul absensi.
+- `LeaveRequest.created_by` **nullable dan tidak di-backfill**. Baris lama tidak
+  punya nilainya; menebaknya ke `employeeId` akan mengklaim jejak pengaju yang
+  tidak pernah tercatat. UI karenanya tidak memberi label apa pun pada baris lama
+  alih-alih menyebutnya "diajukan sendiri".
+- **Pencatatan `SUPER_ADMIN_TENANT_ACCESS` tidak dilemahkan.** Banjirnya nyata,
+  tapi ia kontrol akses lintas-tenant yang sengaja dipasang. Yang disaring hanya
+  tampilannya, lewat parameter `excludeActions` yang diminta EKSPLISIT oleh
+  pemanggil — bukan bawaan server, karena bawaan yang menyembunyikan baris
+  mengubah arti jawaban bagi setiap konsumen lain, termasuk ekspor CSV.
+  Disaring di kueri, bukan setelah halaman terambil, supaya jumlah halaman tetap
+  jujur terhadap yang ditampilkan.
+
+### Status verifikasi
+
+- tsc backend + frontend bersih (output mentah, bukan ringkasan proxy); build
+  frontend lulus; eslint backend 817 warning / 0 error (ratchet 831); lint
+  frontend `--max-warnings 0` bersih.
+- **16 suite MySQL nyata, 156 test hijau** (`--runInBand`), termasuk empat test
+  baru di `leave-journey.mysql`: HR atas nama karyawan, MANAGER untuk anggota
+  timnya, MANAGER untuk karyawan di luar timnya yang saldonya cukup (404 — yang
+  menolak scope, bukan saldo), dan karyawan hanya untuk dirinya sendiri.
+- jest modul tersentuh + suite lintas-modul (`route-guard-coverage`,
+  `route-security`, `api-contract`, `mobile-routes.contract`, seed) hijau.
+- vitest 13 berkas / 62 test hijau, termasuk 10 test baru.
+- `prisma migrate diff`: tidak ada beda.
+
+### Yang sengaja ditunda
+
+- **Direktori lampiran cuti atas nama orang lain.** Lampiran disimpan ke
+  `leaveAttachmentOwnerDirectory(companyId, req.user.employeeId)`, jadi berkas
+  pengajuan yang dibuat HR mendarat di folder HR, bukan folder karyawannya.
+  Fungsional — URL yang tersimpan tetap terbaca — tapi pengelompokannya tidak
+  konsisten. Memperbaikinya menyentuh konvensi penyimpanan berkas yang dipakai
+  travel-expense dan modul lain, jadi bukan pekerjaan satu berkas.
+- **T-02 (kata sandi admin produksi)** tetap menunggu tindakan pemilik di server.
+- **T-30**: akun karyawan kini bisa dibuat; yang tersisa membuatkannya.
