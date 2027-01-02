@@ -110,6 +110,10 @@ export function AdminUsersPage() {
   const handleAddUser = () => {
     resetForm();
     setFormMode('create');
+    // EMPLOYEE hanya TITIK AWAL, bukan keputusan: hampir setiap akun baru di
+    // sini memang akun karyawan, tapi admin boleh melepasnya (akun HR murni,
+    // akun integrasi) atau menambah role lain di atasnya (T-32).
+    setForm((prev) => ({ ...prev, roleIds: employeeRoleId ? [employeeRoleId] : [] }));
     setFormOpen(true);
   };
 
@@ -151,13 +155,12 @@ export function AdminUsersPage() {
       return;
     }
 
-    if (formMode === 'edit' && !form.roleIds.length) {
+    // Berlaku untuk kedua mode sejak pemilih role muncul di kedua mode. Dulu
+    // mode create tidak punya validasi ini karena rolenya dipaksa EMPLOYEE —
+    // dan bila role EMPLOYEE kebetulan tidak ada di daftar, tombol Buat User
+    // berhenti tanpa pesan apa pun (itulah T-31/T-32 versi lamanya).
+    if (!form.roleIds.length) {
       toast.error(t('adm.users.validation.roleRequired'));
-      return;
-    }
-
-    if (formMode === 'create' && !employeeRoleId) {
-      toast.error(t('adm.users.validation.employeeRoleMissing'));
       return;
     }
 
@@ -171,7 +174,7 @@ export function AdminUsersPage() {
         };
         const createdUser = await userService.create(payload);
         await userService.assignRoles(createdUser.id, {
-          roleIds: [employeeRoleId],
+          roleIds: form.roleIds,
           companyId,
           scopeType: 'COMPANY',
         });
@@ -323,11 +326,10 @@ export function AdminUsersPage() {
                 </div>
               </div>
 
-              {formMode === 'edit' && (
-                <div className="space-y-3">
+              <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <KeyRound size={16} className="text-muted-foreground" />
-                    <h4 className="text-sm font-medium">{t('adm.users.form.roles')}</h4>
+                    <h4 className="text-sm font-medium">{t('adm.users.form.roles')} *</h4>
                   </div>
                   <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                     {roles.map((role) => {
@@ -353,8 +355,7 @@ export function AdminUsersPage() {
                       );
                     })}
                   </div>
-                </div>
-              )}
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">

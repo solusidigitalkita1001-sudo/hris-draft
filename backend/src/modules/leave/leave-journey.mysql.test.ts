@@ -21,6 +21,7 @@ const YEAR = 2031; // far from seeded data, so fixtures cannot collide
 const companies: string[] = [];
 const groups: string[] = [];
 const templates: string[] = [];
+const users: string[] = [];
 
 interface Fixture {
   companyId: string;
@@ -35,9 +36,17 @@ async function fixture(options: { totalDays?: number; withBalance?: boolean } = 
   const companyId = randomUUID(), groupId = randomUUID(), userId = randomUUID();
   companies.push(companyId); groups.push(groupId);
 
+  users.push(userId);
+
   return runInSystemContext('leave-journey-fixture', async () => {
     await prisma.companyGroup.create({ data: { id: groupId, code: groupId, name: 'Leave journey tests' } });
     await prisma.company.create({ data: { id: companyId, groupId, code: companyId, name: 'Synthetic only' } });
+    // Baris User sungguhan, bukan id karangan: `LeaveRequest.createdBy`
+    // ber-foreign-key ke `users`, jadi aktor yang tidak ada membuat INSERT-nya
+    // ditolak database — tepat seperti di produksi.
+    await prisma.user.create({
+      data: { id: userId, email: `hr-${userId}@example.test`, passwordHash: 'x', mustChangePassword: false },
+    });
     const employee = await prisma.employee.create({
       data: {
         companyId, employeeNumber: randomUUID(), firstName: 'Journey', lastName: 'Employee',
@@ -104,6 +113,84 @@ async function submitId(f: Fixture, startDate: string, endDate: string): Promise
 const balance = (f: Fixture) => runInSystemContext('leave-journey-read', async () =>
   prisma.leaveBalance.findUniqueOrThrow({ where: { id: f.balanceId }, select: { usedDays: true, remainingDays: true } }));
 
+/**
+ * Tim untuk menguji batas MANAGER_TEAM: seorang manajer yang MENGEPALAI sebuah
+ * departemen, satu anggota di dalamnya, dan satu karyawan di luar departemen
+ * mana pun. Keduanya diberi saldo pada jenis cuti yang sama, sehingga satu-
+ * satunya hal yang membedakan hasil pengajuan adalah scope — bukan saldo.
+ */
+interface TeamFixture {
+  managerUserId: string;
+  managerEmployeeId: string;
+  teammateId: string;
+  teammateUserId: string;
+  outsiderId: string;
+}
+
+async function teamFixture(f: Fixture, totalDays = 10): Promise<TeamFixture> {
+  const managerUserId = randomUUID(), teammateUserId = randomUUID();
+  users.push(managerUserId, teammateUserId);
+  return runInSystemContext('leave-journey-team', async () => {
+    const manager = await prisma.employee.create({
+      data: {
+        companyId: f.companyId, employeeNumber: randomUUID(), firstName: 'Team', lastName: 'Manager',
+        fullName: 'Team Manager', joinDate: new Date(Date.UTC(YEAR - 3, 0, 1)),
+      },
+    });
+    const department = await prisma.department.create({
+      data: { companyId: f.companyId, code: randomUUID().slice(0, 8), name: 'Managed unit', headId: manager.id },
+    });
+    const teammate = await prisma.employee.create({
+      data: {
+        companyId: f.companyId, employeeNumber: randomUUID(), firstName: 'In', lastName: 'Team',
+        fullName: 'In Team', joinDate: new Date(Date.UTC(YEAR - 3, 0, 1)), departmentId: department.id,
+      },
+    });
+    const outsider = await prisma.employee.create({
+      data: {
+        companyId: f.companyId, employeeNumber: randomUUID(), firstName: 'Out', lastName: 'Of Team',
+        fullName: 'Out Of Team', joinDate: new Date(Date.UTC(YEAR - 3, 0, 1)),
+      },
+    });
+    await prisma.user.createMany({
+      data: [
+        { id: managerUserId, email: `manager-${managerUserId}@example.test`, passwordHash: 'x', mustChangePassword: false, employeeId: manager.id },
+        { id: teammateUserId, email: `teammate-${teammateUserId}@example.test`, passwordHash: 'x', mustChangePassword: false, employeeId: teammate.id },
+      ],
+    });
+    await prisma.leaveBalance.createMany({
+      data: [teammate.id, outsider.id].map((employeeId) => ({
+        companyId: f.companyId, employeeId, leaveTypeId: f.leaveTypeId, year: YEAR,
+        totalDays, usedDays: 0, remainingDays: totalDays,
+      })),
+    });
+    return { managerUserId, managerEmployeeId: manager.id, teammateId: teammate.id, teammateUserId, outsiderId: outsider.id };
+  });
+}
+
+/** Aktor non-HR: scope-nya dihitung dari role + keanggotaan tim, bukan diberikan. */
+function asUser<T>(
+  f: Fixture,
+  actor: { id: string; roles: string[]; employeeId: string },
+  operation: () => Promise<T>,
+): Promise<T> {
+  return runInRequestContext({
+    user: {
+      id: actor.id, email: `${actor.id}@example.test`, companyId: f.companyId, companyScope: [f.companyId],
+      roles: actor.roles, permissions: ['leave:create', 'leave:read'], employeeId: actor.employeeId,
+    },
+  }, operation);
+}
+
+const submitFor = (f: Fixture, employeeId: string, startDate: string, endDate: string) =>
+  leaveService.createLeaveRequest({
+    companyId: f.companyId, employeeId, leaveTypeId: f.leaveTypeId,
+    startDate, endDate, reason: 'Synthetic on-behalf', totalDays: 1,
+  } as never);
+
+const storedCreatedBy = (requestId: string) => runInSystemContext('leave-journey-created-by', async () =>
+  prisma.leaveRequest.findUniqueOrThrow({ where: { id: requestId }, select: { createdBy: true, employeeId: true } }));
+
 describeWithMysql('leave journey (isolated real MySQL)', () => {
   afterAll(async () => {
     await runInSystemContext('leave-journey-cleanup', async () => {
@@ -114,10 +201,12 @@ describeWithMysql('leave journey (isolated real MySQL)', () => {
       await prisma.workflowStage.deleteMany({ where: { templateId: { in: templates } } });
       await prisma.workflowTemplate.deleteMany({ where: { companyId } });
       await prisma.leaveRequest.deleteMany({ where: { companyId } });
+      await prisma.user.deleteMany({ where: { id: { in: users } } });
       await prisma.leaveBalance.deleteMany({ where: { companyId } });
       await prisma.nationalHoliday.deleteMany({ where: { companyId } });
       await prisma.leaveType.deleteMany({ where: { companyId } });
       await prisma.employee.deleteMany({ where: { companyId } });
+      await prisma.department.deleteMany({ where: { companyId } });
       await prisma.company.deleteMany({ where: { id: companyId } });
       await prisma.companyGroup.deleteMany({ where: { id: { in: groups } } });
     });
@@ -205,5 +294,63 @@ describeWithMysql('leave journey (isolated real MySQL)', () => {
 
     await runInSystemContext('leave-journey-period-cleanup', async () =>
       prisma.payrollPeriod.deleteMany({ where: { companyId: f.companyId } }));
+  });
+
+  describe('pengajuan atas nama karyawan (T-22)', () => {
+    it('records the HR who submitted on behalf of the employee', async () => {
+      const f = await fixture({ totalDays: 10 });
+      const requestId = await submitId(f, `${YEAR}-07-07`, `${YEAR}-07-08`);
+
+      // HR di fixture ini tidak tertaut karyawan mana pun, jadi pengajuannya
+      // SELALU atas nama orang lain — persis kasus yang dulu dibungkam
+      // controller dengan menimpa employeeId.
+      await expect(storedCreatedBy(requestId)).resolves.toEqual({ createdBy: f.userId, employeeId: f.employeeId });
+    });
+
+    it('lets a manager submit for an employee in the team they head', async () => {
+      const f = await fixture({ totalDays: 10 });
+      const team = await teamFixture(f);
+
+      const request = await asUser(
+        f,
+        { id: team.managerUserId, roles: ['MANAGER'], employeeId: team.managerEmployeeId },
+        () => submitFor(f, team.teammateId, `${YEAR}-08-04`, `${YEAR}-08-05`),
+      );
+
+      expect(request?.status).toBe('PENDING');
+      await expect(storedCreatedBy(String(request?.id)))
+        .resolves.toEqual({ createdBy: team.managerUserId, employeeId: team.teammateId });
+    });
+
+    it('refuses a manager submitting for an employee outside their team', async () => {
+      const f = await fixture({ totalDays: 10 });
+      const team = await teamFixture(f);
+
+      // Karyawan ini punya saldo yang cukup; yang menolak adalah scope, bukan
+      // saldo — dan penolakannya 404, mengikuti kontrak IDOR.
+      await expect(asUser(
+        f,
+        { id: team.managerUserId, roles: ['MANAGER'], employeeId: team.managerEmployeeId },
+        () => submitFor(f, team.outsiderId, `${YEAR}-08-11`, `${YEAR}-08-12`),
+      )).rejects.toMatchObject({ statusCode: 404 });
+
+      const created = await runInSystemContext('leave-journey-count-outsider', async () =>
+        prisma.leaveRequest.count({ where: { employeeId: team.outsiderId } }));
+      expect(created).toBe(0);
+    });
+
+    it('still lets an employee submit for themselves, and only for themselves', async () => {
+      const f = await fixture({ totalDays: 10 });
+      const team = await teamFixture(f);
+      const employee = { id: team.teammateUserId, roles: ['EMPLOYEE'], employeeId: team.teammateId };
+
+      const own = await asUser(f, employee, () => submitFor(f, team.teammateId, `${YEAR}-09-01`, `${YEAR}-09-02`));
+      expect(own?.status).toBe('PENDING');
+      await expect(storedCreatedBy(String(own?.id)))
+        .resolves.toEqual({ createdBy: team.teammateUserId, employeeId: team.teammateId });
+
+      await expect(asUser(f, employee, () => submitFor(f, team.outsiderId, `${YEAR}-09-08`, `${YEAR}-09-09`)))
+        .rejects.toMatchObject({ statusCode: 404 });
+    });
   });
 });

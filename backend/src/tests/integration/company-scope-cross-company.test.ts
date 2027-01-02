@@ -619,7 +619,13 @@ describe('CompanyScope Cross-Tenant Access Prevention (Fase A.6)', () => {
   });
 
   describe('Self-Service IDOR Guard (create untuk orang lain)', () => {
-    it('createLeaveRequest EMPLOYEE non elevated dengan employeeId emp-B → Forbidden IDOR', async () => {
+    // Penolakannya kini NotFound, bukan Forbidden: gerbangnya pindah dari daftar
+    // role ke data scope (T-22), dan `assertEmployeeInScope` memakai kontrak IDOR
+    // yang sudah berlaku di modul absensi — di luar scope berarti "tidak ada",
+    // sehingga jawabannya tidak mengonfirmasi bahwa karyawan itu memang ada.
+    // Yang diuji tetap sama persis: karyawan non-elevated tidak bisa membuat
+    // pengajuan untuk orang lain.
+    it('createLeaveRequest EMPLOYEE non elevated dengan employeeId emp-B → ditolak (IDOR)', async () => {
       jest.spyOn(prisma.leaveBalance, 'findMany').mockResolvedValue([
         { leaveTypeId: 'lt-1', remainingDays: 10 } as any,
       ]);
@@ -636,7 +642,7 @@ describe('CompanyScope Cross-Tenant Access Prevention (Fase A.6)', () => {
             reason: 'test',
           })
         )
-      ).rejects.toThrow(ForbiddenError);
+      ).rejects.toThrow(NotFoundError);
     });
 
     it('createLeaveRequest EMPLOYEE dengan employeeId emp-A (diri) → bukan IDOR Forbidden', async () => {

@@ -13,7 +13,7 @@ import {
 } from '@/shared/leave/balance-policy';
 import { workflowEngineRepository } from '@/modules/workflow-engine/workflow-engine.repository';
 import { getCurrentCompanyId, getCurrentRoles, getRequestContext } from '@/shared/context/RequestContext';
-import { employeeAccessWhere } from '@/shared/security/employee-data-scope';
+import { assertEmployeeInScope, employeeAccessWhere } from '@/shared/security/employee-data-scope';
 import type { WorkflowActionDTO } from '@/modules/workflow-engine/workflow-engine.dto';
 
 type WorkflowSource = 'WORKFLOW' | 'LEGACY';
@@ -79,15 +79,19 @@ export class LeaveService {
   async createLeaveRequest(data: CreateLeaveRequestDTO) {
     const ctx = getRequestContext();
     const currentUser = ctx?.user;
-    const roles = currentUser?.roles ?? [];
-    const hasElevatedRole = roles.some((r) =>
-      ['SUPER_ADMIN', 'GROUP_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'MANAGER'].includes(r)
-    );
 
-    if (currentUser?.employeeId && roles.includes('EMPLOYEE') && !hasElevatedRole) {
-      if (data.employeeId !== currentUser.employeeId) {
-        throw new ForbiddenError('IDOR: Employee cannot create leave request for other employees');
-      }
+    // Mengajukan untuk karyawan LAIN tidak lagi diputuskan oleh daftar role
+    // yang ditulis tangan di sini. Daftar itu punya dua lubang: ia hanya
+    // menyala bila pengaju kebetulan memegang role `EMPLOYEE` (pengaju tanpa
+    // role apa pun lolos begitu saja), dan ia tidak tahu apa-apa soal batas
+    // PER KARYAWAN — MANAGER mana pun dianggap boleh mengajukan untuk siapa
+    // pun di perusahaannya. Yang memutuskan sekarang data scope yang sudah
+    // berlaku di modul absensi dan cuti: role company-wide se-perusahaan,
+    // MANAGER hanya tim yang ia kepalai, sisanya hanya dirinya sendiri.
+    // Di luar scope → NotFound, bukan Forbidden, mengikuti kontrak IDOR yang
+    // sudah dipakai `assertEmployeeInScope` di tempat lain.
+    if (data.employeeId !== currentUser?.employeeId) {
+      await assertEmployeeInScope(data.employeeId, 'leave');
     }
 
     const start = new Date(data.startDate);
@@ -170,7 +174,7 @@ export class LeaveService {
     {
       // totalDays yang sudah divalidasi (cap per jenis + saldo) diteruskan agar
       // angka yang tersimpan persis angka yang diuji, bukan hasil hitung ulang.
-      const request = await leaveRepository.createLeaveRequest(data, computedTotalDays);
+      const request = await leaveRepository.createLeaveRequest(data, computedTotalDays, requesterId ?? null);
 
       try {
         const templateId = await this.resolveDefaultWorkflowTemplateId(data.companyId);

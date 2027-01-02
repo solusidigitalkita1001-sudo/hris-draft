@@ -1338,7 +1338,7 @@ function LeaveTabView({ companyId, employeeId }: { companyId: string; employeeId
       >
         <LeaveRequestForm
           companyId={companyId}
-          employeeId={employeeId}
+          selfEmployeeId={employeeId}
           onSuccess={fetchLeaves}
           onClose={() => setShowForm(false)}
         />

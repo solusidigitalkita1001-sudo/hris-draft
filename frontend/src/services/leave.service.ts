@@ -29,6 +29,9 @@ export interface LeaveRequest {
   rejectionReason?: string;
   employee?: { id: string; fullName: string; employeeNumber: string };
   leaveType?: { id: string; name: string; code: string; isPaid: boolean };
+  /** User yang membuat pengajuan; null pada baris yang lahir sebelum kolomnya ada. */
+  createdBy?: string | null;
+  creator?: { id: string; email: string; employee?: { id: string; fullName: string } | null } | null;
   createdAt: string;
 }
 

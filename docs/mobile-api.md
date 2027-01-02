@@ -206,11 +206,19 @@ Endpoint admin/HR (butuh `attendance:read/create/update`):
 | Method | Path | Auth | Fungsi |
 |---|---|---|---|
 | GET | `/leave/types` | read | Daftar tipe cuti |
-| POST | `/leave` | create | Ajukan cuti (`leaveTypeId`, `startDate`, `endDate`, `reason`, `attachment?`) |
+| POST | `/leave` | create | Ajukan cuti (`employeeId`, `companyId`, `leaveTypeId`, `startDate`, `endDate`, `reason`, `attachment?`) |
 | GET | `/leave` | read | List pengajuan cuti |
 | GET | `/leave/:id` | read | Detail |
 | PATCH | `/leave/:id/cancel` | self | Batalkan pengajuan (saldo dikembalikan) |
 | GET | `/leave/balances/employee?employeeId=` | read | Saldo cuti |
+
+`employeeId` dan `companyId` selalu wajib pada `POST /leave` — validator menolak
+badan tanpa keduanya dengan 422. Dulu server menimpa `employeeId` dengan
+karyawan yang login sehingga nilai apa pun yang dikirim klien terabaikan
+diam-diam; sejak T-22 nilainya dipakai apa adanya dan dinilai terhadap data
+scope pengaju: untuk diri sendiri selalu boleh, untuk karyawan lain hanya bila
+karyawan itu ada di dalam scope (HR se-perusahaan, MANAGER hanya timnya), dan
+di luar itu **404**.
 | PATCH | `/leave/:id/approve` \| `/reject` | approver | Approve/tolak |
 | GET | `/leave/:id/workflow` · PATCH `…/workflow-action` | approver | Workflow engine |
 
